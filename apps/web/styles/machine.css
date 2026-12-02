@@ -45,7 +45,8 @@
   .kvl-plate {
     position: relative;
     isolation: isolate;
-    border-width: 10px !important;
+    border-width: 4px !important;
+    border-radius: 18px !important;
     border-style: solid !important;
     border-color: transparent !important;
     background:
@@ -74,9 +75,8 @@
     background-color: #120d03 !important;
     box-shadow:
       /* polished bezel rings */
-      0 0 0 2px #fff3b0,
-      0 0 0 4px #b07a12,
-      0 0 0 5px rgb(0 0 0 / 0.9),
+      0 0 0 1px #fff3b0,
+      0 0 0 2px rgb(0 0 0 / 0.6),
       /* glowing inner screen edge */ inset 0 0 0 1px rgb(255 214 89 / 0.75),
       inset 0 2px 10px rgb(0 0 0 / 0.85),
       0 0 18px rgb(255 194 26 / 0.35),
@@ -84,14 +84,14 @@
   }
   @media (max-width: 639px) {
     .kvl-plate {
-      border-width: 7px !important;
+      border-width: 3px !important;
     }
   }
   /* Static rim sparkles (no animation, owner request). */
   .kvl-plate::after {
     content: "";
     position: absolute;
-    inset: -12px;
+    inset: -6px;
     border-radius: inherit;
     pointer-events: none;
     z-index: 2;
@@ -121,22 +121,22 @@
     --sb: linear-gradient(-45deg, transparent 42%, rgb(50 30 2 / 0.95) 42% 58%, transparent 58%);
     content: "";
     position: absolute;
-    inset: -9px;
+    inset: 3px;
     pointer-events: none;
     z-index: 3;
     background:
-      var(--sa) top 3px left 3px / 6px 6px no-repeat,
-      var(--sb) top 3px left 3px / 6px 6px no-repeat,
-      var(--screw) top left / 12px 12px no-repeat,
-      var(--sa) top 3px right 3px / 6px 6px no-repeat,
-      var(--sb) top 3px right 3px / 6px 6px no-repeat,
-      var(--screw) top right / 12px 12px no-repeat,
-      var(--sa) bottom 3px left 3px / 6px 6px no-repeat,
-      var(--sb) bottom 3px left 3px / 6px 6px no-repeat,
-      var(--screw) bottom left / 12px 12px no-repeat,
-      var(--sa) bottom 3px right 3px / 6px 6px no-repeat,
-      var(--sb) bottom 3px right 3px / 6px 6px no-repeat,
-      var(--screw) bottom right / 12px 12px no-repeat;
+      var(--sa) top 2px left 2px / 5px 5px no-repeat,
+      var(--sb) top 2px left 2px / 5px 5px no-repeat,
+      var(--screw) top left / 9px 9px no-repeat,
+      var(--sa) top 2px right 2px / 5px 5px no-repeat,
+      var(--sb) top 2px right 2px / 5px 5px no-repeat,
+      var(--screw) top right / 9px 9px no-repeat,
+      var(--sa) bottom 2px left 2px / 5px 5px no-repeat,
+      var(--sb) bottom 2px left 2px / 5px 5px no-repeat,
+      var(--screw) bottom left / 9px 9px no-repeat,
+      var(--sa) bottom 2px right 2px / 5px 5px no-repeat,
+      var(--sb) bottom 2px right 2px / 5px 5px no-repeat,
+      var(--screw) bottom right / 9px 9px no-repeat;
   }
 
   /* Engraved header strip on a plate. */
