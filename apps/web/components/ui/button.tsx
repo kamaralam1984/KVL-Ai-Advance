@@ -5,7 +5,7 @@ import { cn } from "@/lib/utilities/cn";
 import { useDisabledReason } from "./disabled-reason";
 import { Spinner } from "./spinner";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "success" | "bronze";
 type Size = "sm" | "md" | "lg";
 type Tone = "panel" | "shell";
 
@@ -42,6 +42,7 @@ const variants: Record<Tone, Record<Variant, string>> = {
     ghost: "text-panel-text hover:enabled:bg-panel-sunken",
     danger: "kvl-key kvl-key-red",
     success: "kvl-key kvl-key-green",
+    bronze: "kvl-bronze-key font-semibold",
   },
   shell: {
     primary: "kvl-key kvl-key-gold",
@@ -49,6 +50,7 @@ const variants: Record<Tone, Record<Variant, string>> = {
     ghost: "text-shell-text hover:enabled:bg-shell-elevated",
     danger: "kvl-key kvl-key-red",
     success: "kvl-key kvl-key-green",
+    bronze: "kvl-bronze-key font-semibold",
   },
 };
 

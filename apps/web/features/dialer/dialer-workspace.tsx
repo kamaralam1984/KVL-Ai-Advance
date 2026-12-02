@@ -602,13 +602,13 @@ function Workspace({
               </p>
             ) : null}
             <Button
-              variant="success"
+              variant="bronze"
               size="lg"
               leadingIcon={<Phone size={18} />}
               loading={placing}
               disabledReason={callReason}
               onClick={placeCall}
-              className={cn("w-full", !callReason && "shadow-[0_0_0_3px_rgb(47_191_113/0.18)]")}
+              className={cn("w-full", !callReason && "ring-2 ring-[#d49a55]/35")}
             >
               Call
             </Button>

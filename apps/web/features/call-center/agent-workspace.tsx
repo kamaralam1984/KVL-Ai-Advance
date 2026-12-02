@@ -1023,6 +1023,7 @@ function DialOut({ disabled, onDone }: { disabled: boolean; onDone: () => Promis
       </div>
       <Button
         type="submit"
+        variant="bronze"
         leadingIcon={<Phone size={14} />}
         loading={busy}
         disabledReason={reason}
