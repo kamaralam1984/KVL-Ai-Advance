@@ -1,0 +1,78 @@
+[project]
+name = "kvl-ai-call-api"
+version = "0.1.0"
+description = "KVL AI CALL backend API"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "sqlalchemy>=2.0.36",
+  "alembic>=1.14",
+  "psycopg[binary]>=3.2",
+  "argon2-cffi>=25.1",
+  "email-validator>=2.2",
+  # Full IANA database incl. legacy aliases browsers report (e.g. Asia/Calcutta).
+  "tzdata>=2025.2",
+  # Phase 5 CRM: phone validation (libphonenumber), XLSX import, multipart uploads.
+  "phonenumbers>=9.0",
+  "openpyxl>=3.1.5",
+  "python-multipart>=0.0.20",
+  # Phase 6 telephony: provider HTTP client, credential encryption at rest.
+  "httpx>=0.27",
+  "cryptography>=44",
+  # Phase 8 voice engine: provider streaming (Deepgram STT, ElevenLabs TTS) over WebSockets.
+  "websockets>=15",
+  # Phase 8 voice engine: Claude via the official SDK (2.x sends API version 2026-10-21).
+  "anthropic>=2.14,<3",
+  # Phase 9 knowledge base: pgvector column type for SQLAlchemy.
+  "pgvector>=0.3",
+  # Phase 9 extraction: PDF text layer (pure Python) and safe XML parsing for DOCX.
+  "pypdf>=5",
+  "defusedxml>=0.7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "types-defusedxml>=0.7",
+  "pytest>=8.3",
+  "httpx>=0.27",
+  "ruff>=0.7",
+  "mypy>=1.13",
+  "pip-audit>=2.7",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"migrations/**" = ["N999", "E501"]  # generated DDL lines
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["db: requires a reachable PostgreSQL test database (KVL_TEST_DATABASE_URL)"]
+addopts = "-ra"
+filterwarnings = [
+  # Upstream: starlette's TestClient prefers httpx2; httpx still fully supported.
+  "ignore:Using `httpx` with `starlette.testclient`",
+]

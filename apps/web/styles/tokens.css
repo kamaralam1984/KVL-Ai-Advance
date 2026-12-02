@@ -1,0 +1,87 @@
+/*
+ * KVL AI CALL — design tokens (single source of truth).
+ * Documented in docs/product/design-system.md.
+ *
+ * Two surface families, mirroring the approved control-center reference:
+ *   shell-*  : dark graphite/navy chrome (top bar, sidebar, machine & status rails)
+ *   panel-*  : light working surfaces for data-dense module panels
+ * Status colours have a "-ink" variant for text on light panels (WCAG AA).
+ */
+@theme {
+  /* Shell (dark) */
+  --color-shell-bg: #070d18;
+  --color-shell-surface: #0d1626;
+  --color-shell-elevated: #132036;
+  --color-shell-border: #1f2d45;
+  --color-shell-text: #e6edf7;
+  --color-shell-muted: #8fa0b8;
+
+  /* Panels (light) */
+  --color-panel-bg: #eef2f8;
+  --color-panel-surface: #ffffff;
+  --color-panel-sunken: #f4f7fb;
+  --color-panel-border: #dce3ed;
+  --color-panel-text: #0f1b2d;
+  --color-panel-muted: #586a82;
+
+  /* Brand / action */
+  --color-primary: #2a6fe6; /* white text 4.65:1 (WCAG AA) — Phase 4 a11y fix */
+  --color-primary-hover: #1f5fd0;
+  --color-primary-ink: #1d5fcf;
+  --color-secondary: #19b4d8;
+  --color-secondary-ink: #0b7c99;
+
+  /* Status */
+  --color-success: #2fbf71;
+  --color-success-ink: #107443; /* ≥4.5:1 on tinted badge (Phase 4 a11y) */
+  --color-warning: #f0a83a;
+  --color-warning-ink: #9a5b00;
+  --color-danger: #e5484d;
+  --color-danger-ink: #c22a30;
+  --color-info: #3aa0ff;
+  --color-info-ink: #1667b8;
+  --color-idle: #5c6b80;
+  --color-focus: #5aa9ff;
+
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Shadow */
+  --shadow-panel: 0 1px 2px rgb(15 27 45 / 0.06), 0 4px 14px rgb(15 27 45 / 0.06);
+  --shadow-shell: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-overlay: 0 24px 64px rgb(0 0 0 / 0.45);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  --animate-led-pulse: led-pulse 2.4s var(--ease-standard) infinite;
+  @keyframes led-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+:root {
+  /* Z-index layers */
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+}

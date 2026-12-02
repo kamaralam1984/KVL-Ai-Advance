@@ -1,0 +1,16 @@
+# Secret scanning (Phase 2 §7.6). CI runs `gitleaks git` over full history;
+# locally: docker run --rm -v "$PWD":/repo:ro zricethezav/gitleaks:v8.28.0 dir /repo --config /repo/.gitleaks.toml
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated or dependency directories (all git-ignored)"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)test-results/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)e2e/\.auth/''',
+  '''(^|/)\.(mypy|ruff|pytest)_cache/''',
+]

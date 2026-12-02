@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+
+# Build / caches
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+
+# Test artefacts
+test-results/
+playwright-report/
+
+# Environment & secrets — never commit real values
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Playwright signed-in state (contains session cookies)
+apps/web/e2e/.auth/
+
+# Phase 9 knowledge-base files in local (non-Docker) runs
+apps/api/var/

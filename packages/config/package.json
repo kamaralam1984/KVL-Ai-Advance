@@ -1,0 +1,9 @@
+{
+  "name": "@kvl/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript configuration for KVL AI CALL packages",
+  "files": [
+    "tsconfig.base.json"
+  ]
+}

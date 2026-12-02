@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+apps/api
+**/.next
+**/node_modules
+**/coverage
+**/playwright-report
+**/test-results
+phase
+KVL_AI_CALL_MASTER_ROADMAP.md
+*.png

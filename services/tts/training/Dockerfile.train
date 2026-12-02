@@ -1,0 +1,13 @@
+# Piper v1.8.0 training environment (CPU wheels by default). Used for the local smoke
+# test; on a GPU machine install CUDA torch instead. Kaggle/Colab use the notebook.
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ninja-build git \
+    && rm -rf /var/lib/apt/lists/*
+ENV PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1
+RUN pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+RUN git clone --depth 1 --branch v1.8.0 https://github.com/OHF-voice/piper1-gpl.git /opt/piper
+WORKDIR /opt/piper
+RUN pip install scikit-build cmake ninja && pip install -e '.[train]' && ./build_monotonic_align.sh && python setup.py build_ext --inplace
+COPY kvl_train.py /opt/kvl/kvl_train.py
+WORKDIR /work
+ENTRYPOINT ["python", "/opt/kvl/kvl_train.py"]

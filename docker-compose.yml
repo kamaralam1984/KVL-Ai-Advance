@@ -1,0 +1,212 @@
+# KVL AI CALL — local development stack.
+# Development credentials only. Never reuse these values in staging/production.
+name: kvl-ai-call
+
+services:
+  postgres:
+    # postgres:17.6-alpine + pgvector (Phase 9 knowledge base, ADR-901).
+    build: ./infra/docker/postgres
+    image: kvl-ai-call-postgres:17.6-pgvector
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kvl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kvl_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-kvl_ai_call}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5440}:5432"
+    volumes:
+      - kvl_pgdata:/var/lib/postgresql/data
+      - ./infra/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kvl}:${POSTGRES_PASSWORD:-kvl_dev_password}@postgres:5432/${POSTGRES_DB:-kvl_ai_call}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-development}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kvl}:${POSTGRES_PASSWORD:-kvl_dev_password}@postgres:5432/${POSTGRES_DB:-kvl_ai_call}
+      CORS_ORIGINS: http://localhost:${WEB_HOST_PORT:-3000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # ---- Phase 2: auth ----
+      WEB_BASE_URL: http://localhost:${WEB_HOST_PORT:-3000}
+      SESSION_COOKIE_SECURE: "false" # local HTTP only; mandatory true in staging/production
+      # Only the web container (the same-origin /api proxy) may set X-Forwarded-For.
+      TRUSTED_PROXIES: web
+      EMAIL_BACKEND: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURITY: none
+      EMAIL_FROM: KVL AI CALL <no-reply@kvl-ai-call.local>
+      # ---- Phase 6: telephony ----
+      # No default on purpose: generate a local key (see docs/telephony/README.md) and put it
+      # in the repo-root .env. Without it, provider credentials cannot be saved (clear 503).
+      TELEPHONY_ENCRYPTION_KEYS: ${TELEPHONY_ENCRYPTION_KEYS:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      # Phase 9 knowledge base (ADR-901). Without a Voyage key, search is keyword-only.
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      KB_STORAGE_DIR: /data/kb
+      # Phase 11 voice studio limits (ADR-1101)
+      VOICE_PREVIEW_ENABLED: ${VOICE_PREVIEW_ENABLED:-true}
+      VOICE_PREVIEW_MAX_TEXT_LENGTH: ${VOICE_PREVIEW_MAX_TEXT_LENGTH:-300}
+      VOICE_PREVIEW_MAX_REQUESTS: ${VOICE_PREVIEW_MAX_REQUESTS:-100}
+      VOICE_CATALOG_CACHE_TTL_S: ${VOICE_CATALOG_CACHE_TTL_S:-3600}
+      VOICE_PROVIDER_ALLOWED_MODELS: ${VOICE_PROVIDER_ALLOWED_MODELS:-}
+      # Public HTTPS base URL providers call back (e.g. a tunnel). localhost is flagged in diagnostics.
+      PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-http://localhost:8000}
+      # Self-hosted TTS ("KVL Local" voice provider)
+      KVL_TTS_URL: ${KVL_TTS_URL:-http://kvl-tts:8100}
+      KVL_TTS_TOKEN: ${KVL_TTS_TOKEN:-}
+      # Phase 14 auto dialer platform guardrails (ADR-1401); the worker reads the same values.
+      DIALER_ENABLED: ${DIALER_ENABLED:-true}
+      DIALER_PLATFORM_STOP: ${DIALER_PLATFORM_STOP:-false}
+      DIALER_PLATFORM_MAX_CONCURRENCY: ${DIALER_PLATFORM_MAX_CONCURRENCY:-20}
+      # ---- Development only: open the app without signing in (see docs/development/setup.md) ----
+      DEV_AUTO_LOGIN: ${DEV_AUTO_LOGIN:-false}
+      DEV_AUTO_LOGIN_EMAIL: ${DEV_AUTO_LOGIN_EMAIL:-dev@kvl.local}
+    volumes:
+      - kvl_kb:/data/kb
+      # Own-voice studio recordings (ADR-1103); never exposed to the web container.
+      - kvl_voice:/data/voice
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Phase 9: knowledge-base ingestion worker (ADR-901). Same image as the API; claims jobs
+  # from kb_jobs (FOR UPDATE SKIP LOCKED), so more replicas can be added safely.
+  kb-worker:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    command: ["python", "-m", "app.cli", "kb-worker"]
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kvl}:${POSTGRES_PASSWORD:-kvl_dev_password}@postgres:5432/${POSTGRES_DB:-kvl_ai_call}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      # Phase 12: the worker also runs Testing Lab suite cases (model calls, no telephony).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      KB_STORAGE_DIR: /data/kb
+      # Phase 14: the worker is also the auto dialer (ADR-1401). It places provider calls,
+      # so it needs the telephony key, the public callback/stream URL and the voice keys.
+      TELEPHONY_ENCRYPTION_KEYS: ${TELEPHONY_ENCRYPTION_KEYS:-}
+      PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-http://localhost:8000}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      KVL_TTS_URL: ${KVL_TTS_URL:-http://kvl-tts:8100}
+      KVL_TTS_TOKEN: ${KVL_TTS_TOKEN:-}
+      DIALER_ENABLED: ${DIALER_ENABLED:-true}
+      DIALER_PLATFORM_STOP: ${DIALER_PLATFORM_STOP:-false}
+      DIALER_PLATFORM_MAX_CONCURRENCY: ${DIALER_PLATFORM_MAX_CONCURRENCY:-20}
+    volumes:
+      - kvl_kb:/data/kb
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Self-hosted TTS (services/tts): Piper on CPU, zero per-character cost. Internal only:
+  # no host port; the API and the worker reach it at http://kvl-tts:8100 with a token.
+  kvl-tts:
+    build:
+      context: ./services/tts
+      dockerfile: Dockerfile
+    environment:
+      KVL_TTS_TOKEN: ${KVL_TTS_TOKEN:-}
+      KVL_TTS_MAX_CONCURRENCY: ${KVL_TTS_MAX_CONCURRENCY:-2}
+      # Voices loaded at start-up (comma list) so the first call has no cold start.
+      KVL_TTS_PRELOAD: ${KVL_TTS_PRELOAD:-piperhirohan,piperenlessac}
+    volumes:
+      - kvl_tts_voices:/data/voices
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # The browser only talks to the web origin; /api/v1/* is proxied to the API.
+      API_INTERNAL_URL: http://api:8000
+      KVL_DEV_AUTO_LOGIN: ${DEV_AUTO_LOGIN:-false}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login',{redirect:'manual'}).then(r=>process.exit(r.status<400?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Local email catcher: real SMTP delivery for verification/reset emails.
+  # Inbox UI: http://localhost:8025 (development only — never in production).
+  mailpit:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  kvl_pgdata:
+  kvl_kb:
+  kvl_tts_voices:
+  kvl_voice:

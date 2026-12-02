@@ -1,0 +1,29 @@
+# Workspace (Tenant) Endpoints (`/api/v1`)
+
+Conventions as in `auth-endpoints.md`. "Perm" is the tenant permission required **in that workspace**. A non-member always gets **404 `tenant_not_found`**, and members of a suspended workspace get **403 `tenant_suspended`**.
+
+| Method & path                                                              | Auth / perm                 | CSRF | Notes                                                                                                                 |
+| -------------------------------------------------------------------------- | --------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /tenants`                                                             | signed in                   | –    | My active workspaces (`active` flag marks the session's workspace)                                                    |
+| `POST /tenants` `{name, slug?, timezone?, locale?, business_type?}`        | signed in                   | ✓    | 201; creator becomes owner and the workspace becomes active; 409 `slug_taken`, 400 `invalid_slug`, 429                |
+| `GET /tenants/slug-check?slug=` or `?name=`                                | signed in                   | –    | `{slug, available, reason}`; suggestion when `name` is given; rate limited                                            |
+| `POST /tenants/active` `{tenant_id}`                                       | membership                  | ✓    | Switch workspace (validated)                                                                                          |
+| `GET /tenants/{id}`                                                        | `tenant.read`               | –    | Detail + my role and permissions; `settings` only with `tenant.settings.read`                                         |
+| `PATCH /tenants/{id}` `{name?, slug?, timezone?, locale?, business_type?}` | `tenant.settings.manage`    | ✓    | Audited; unknown fields → 422                                                                                         |
+| `POST /tenants/{id}/archive` `{confirm_slug}`                              | `tenant.delete`             | ✓    | 204; 400 `confirmation_mismatch`                                                                                      |
+| `GET /tenants/{id}/roles`                                                  | `tenant.roles.read`         | –    | System roles + permissions                                                                                            |
+| `GET /tenants/{id}/members`                                                | `tenant.members.read`       | –    | Active + suspended members                                                                                            |
+| `PATCH /tenants/{id}/members/{membership_id}` `{role?, status?}`           | `tenant.members.manage`     | ✓    | 403 `self_membership_change` / `insufficient_rank` / `privilege_escalation`; 400 `last_owner`; 404 `member_not_found` |
+| `DELETE /tenants/{id}/members/{membership_id}`                             | `tenant.members.manage`     | ✓    | 204; same guards                                                                                                      |
+| `POST /tenants/{id}/leave`                                                 | membership                  | ✓    | 204; 400 `last_owner`                                                                                                 |
+| `POST /tenants/{id}/transfer-ownership` `{membership_id}`                  | `tenant.transfer_ownership` | ✓    | Target → owner, caller → admin                                                                                        |
+| `GET /tenants/{id}/invitations`                                            | `tenant.members.invite`     | –    | Pending invitations                                                                                                   |
+| `POST /tenants/{id}/invitations` `{email, role}`                           | `tenant.members.invite`     | ✓    | 201; emails a link; 400 `already_member` / `owner_invite_not_allowed`; 403 `privilege_escalation`; 429                |
+| `DELETE /tenants/{id}/invitations/{invitation_id}`                         | `tenant.members.invite`     | ✓    | 204                                                                                                                   |
+| `POST /invitations/preview` `{token}`                                      | –                           | –    | Workspace name, role, inviter, masked email; 400 `invitation_invalid`                                                 |
+| `POST /invitations/accept` `{token}`                                       | signed in, invited email    | ✓    | Joins and activates the workspace; 403 `invitation_email_mismatch` / `membership_suspended`                           |
+| `GET /tenants/{id}/audit-events?limit&before`                              | `tenant.audit.read`         | –    | Cursor pagination                                                                                                     |
+| `GET /platform/tenants`                                                    | platform `tenants.read`     | –    | Metadata and member counts only                                                                                       |
+| `POST /platform/tenants/{id}/suspend` / `reactivate` `{reason}`            | platform `tenants.manage`   | ✓    | Reason (5–500 chars) required; audited in tenant and security logs                                                    |
+
+`GET /auth/me` adds `active_tenant: {id, name, slug, status, role, role_name, permissions} | null`. `roles` and `permissions` there are **platform** roles and permissions.

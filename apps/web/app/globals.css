@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-shell-bg);
+    color: var(--color-shell-text);
+    font-family: var(--font-sans);
+    font-feature-settings:
+      "tnum" 1,
+      "cv11" 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(3 7 14 / 0.6);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Global reduced-motion guard: state changes still happen, motion does not. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Gold metal switches: a slow moving sheen across polished gold (disabled by the
+   reduced-motion guard above). */
+@keyframes kvl-gold-sheen {
+  0%,
+  70% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(230%) skewX(-18deg);
+  }
+}
+.kvl-gold-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.kvl-gold-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 252, 230, 0.75), transparent);
+  animation: kvl-gold-sheen 4.5s ease-in-out infinite;
+}
