@@ -12,8 +12,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
-    // The dialer's browser softphone (Phase 7) is the only page allowed to ask for the
-    // microphone; the later, more specific rule overrides the global one.
+    // Only pages that really use the microphone may ask for it (dialer and call-center
+    // softphones, Voice Lab, Testing Lab sessions, own-voice recording); the later, more
+    // specific rule overrides the global one.
     const dialerPermissions = [
       { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
     ];
@@ -25,6 +26,9 @@ const nextConfig: NextConfig = {
       { source: "/voice/lab", headers: dialerPermissions },
       // Testing Lab voice simulation (Phase 12): push-to-talk caller recordings.
       { source: "/testing-lab/sessions/:path*", headers: dialerPermissions },
+      // Call center: the agent's browser softphone answers queue calls with the microphone.
+      { source: "/call-center", headers: dialerPermissions },
+      { source: "/call-center/:path*", headers: dialerPermissions },
       // Own-voice studio: the speaker records consent and training lines.
       { source: "/voice-studio/my-voice/:path*", headers: dialerPermissions },
     ];

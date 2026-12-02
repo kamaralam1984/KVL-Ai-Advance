@@ -47,6 +47,7 @@ import {
   useWorkspace,
 } from "./use-call-center";
 import { type IncomingState, useIncomingSoftphone } from "./use-incoming-softphone";
+import { useMicPolicyDocument } from "@/lib/audio/mic-policy";
 
 const TERMINAL = new Set(["completed", "busy", "no_answer", "failed", "cancelled", "rejected"]);
 
@@ -64,6 +65,7 @@ function secondsSince(iso: string | null | undefined, now: number): number | nul
 }
 
 export function AgentWorkspace() {
+  useMicPolicyDocument(); // the browser softphone needs the call-center microphone policy
   const { tid, can } = useCallCenterApi();
   const { cc, data, error, fetchedAt, reload, sessionId, replaced } = useWorkspace();
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);

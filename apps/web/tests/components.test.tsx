@@ -132,7 +132,7 @@ describe("Status and states", () => {
     expect(screen.getByLabelText("Loading page")).toHaveAttribute("aria-busy", "true");
   });
 
-  it("table shell shows the empty slot across columns", () => {
+  it("table shell shows the empty slot below the headers, inside the table region", () => {
     render(
       <TableShell
         caption="Leads"
@@ -145,7 +145,11 @@ describe("Status and states", () => {
       />,
     );
     expect(screen.getByRole("columnheader", { name: "A" })).toBeInTheDocument();
-    expect(screen.getByText("Nothing").closest("td")).toHaveAttribute("colspan", "2");
+    // Outside the <table> so it always fits the visible width on phones.
+    expect(screen.getByText("Nothing").closest("table")).toBeNull();
+    expect(screen.getByRole("region", { name: "Leads" })).toContainElement(
+      screen.getByText("Nothing"),
+    );
   });
 });
 

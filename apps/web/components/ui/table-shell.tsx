@@ -12,8 +12,8 @@ export interface Column {
 }
 
 /**
- * Table frame with accessible headers. Renders `empty` (spanning all columns) when
- * there are no rows, so empty data is explicit rather than a blank grid.
+ * Table frame with accessible headers. Renders `empty` below the headers when there are
+ * no rows, so empty data is explicit rather than a blank grid.
  */
 export function TableShell({
   caption,
@@ -31,7 +31,12 @@ export function TableShell({
   return (
     // Focusable so keyboard users can scroll a wide table (WCAG 2.1.1).
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full table-fixed border-collapse text-sm">
+      {/* A minimum width per column keeps names readable on phones; the region scrolls
+          sideways instead of breaking every word onto its own line. */}
+      <table
+        className="w-full table-fixed border-collapse text-sm"
+        style={isEmpty ? undefined : { minWidth: `${Math.max(28, columns.length * 8)}rem` }}
+      >
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="kvl-engraved border-b border-panel-border text-left text-xs font-medium text-panel-muted">
@@ -51,18 +56,10 @@ export function TableShell({
             ))}
           </tr>
         </thead>
-        <tbody>
-          {isEmpty ? (
-            <tr>
-              <td colSpan={columns.length} className="p-0">
-                {empty}
-              </td>
-            </tr>
-          ) : (
-            children
-          )}
-        </tbody>
+        {isEmpty ? null : <tbody>{children}</tbody>}
       </table>
+      {/* Outside the table so the message always fits the visible width. */}
+      {isEmpty ? <div>{empty}</div> : null}
     </div>
   );
 }
