@@ -272,7 +272,7 @@ def test_operations_console(dial: dict[str, Any], db_session: Session) -> None:
         },
         headers=csrf(o),
     ).json()
-    assert rel["migration_head"] == "0024" and len(rel["missing_approvals"]) == 6
+    assert rel["migration_head"] == "0025" and len(rel["missing_approvals"]) == 6
     gated = o.post(
         f"{base}/releases/{rel['id']}/status", json={"status": "deployed"}, headers=csrf(o)
     )

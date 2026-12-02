@@ -101,11 +101,13 @@ export function Knob({
     }
   }
 
-  // Value arc (SVG). Coordinates in a 100×100 box.
+  // Value arc (SVG). Coordinates in a 100×100 box, rounded so the server (Node) and the
+  // browser render identical strings — their Math.sin/cos can differ in the last digits,
+  // which caused a hydration mismatch.
   const r = 44;
   const polar = (deg: number) => {
     const rad = ((deg - 90) * Math.PI) / 180;
-    return [50 + r * Math.cos(rad), 50 + r * Math.sin(rad)] as const;
+    return [svgNum(50 + r * Math.cos(rad)), svgNum(50 + r * Math.sin(rad))] as const;
   };
   const arc = (from: number, to: number) => {
     if (Math.abs(to - from) < 0.01) return "";
@@ -148,10 +150,10 @@ export function Knob({
             return (
               <line
                 key={t}
-                x1={50 + 49 * Math.cos(rad)}
-                y1={50 + 49 * Math.sin(rad)}
-                x2={50 + 46.5 * Math.cos(rad)}
-                y2={50 + 46.5 * Math.sin(rad)}
+                x1={svgNum(50 + 49 * Math.cos(rad))}
+                y1={svgNum(50 + 49 * Math.sin(rad))}
+                x2={svgNum(50 + 46.5 * Math.cos(rad))}
+                y2={svgNum(50 + 46.5 * Math.sin(rad))}
                 stroke="var(--dev-tick)"
                 strokeWidth="1"
               />
@@ -239,4 +241,9 @@ export function Knob({
       ) : null}
     </div>
   );
+}
+
+/** SVG coordinate rounded to 3 decimals (sub-pixel at any knob size). */
+function svgNum(n: number): number {
+  return Math.round(n * 1000) / 1000;
 }

@@ -116,6 +116,8 @@ RULES: Final[dict[str, RateLimitRule]] = {
         # Phase 20 — second-factor attempts (challenges are also capped at 5 tries each)
         _rule("mfa_verify_ip", 30, 15 * 60),
         _rule("mfa_user", 20, 15 * 60),
+        # Customizable shell — layout saves are debounced client-side; this caps abuse.
+        _rule("ui_prefs_user", 120, 60 * 60),
     )
 }
 

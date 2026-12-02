@@ -22,7 +22,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable}`}>
-      <body className="antialiased">{children}</body>
+      {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React
+          hydrates. This silences only <body>'s own attributes; mismatches anywhere
+          inside the app are still reported. */}
+      <body className="antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

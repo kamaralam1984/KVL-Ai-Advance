@@ -16,6 +16,10 @@
   --color-shell-text: #e6edf7;
   --color-shell-muted: #9aa3b2;
 
+  /* Gold accent (customizable shell: active, pinned, drag and resize indicators) */
+  --color-accent-gold: #f3c64d;
+  --color-accent-gold-deep: #c48a1c;
+
   /* Panels (light) */
   --color-panel-bg: #0f1114; /* polished black metal (owner request 2026-12-02) */
   --color-panel-surface: #1a1d23;

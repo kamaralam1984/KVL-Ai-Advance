@@ -5,9 +5,14 @@ import { vi } from "vitest";
 import { ShellProvider } from "@/components/shell/shell-context";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider } from "@/features/auth/auth-provider";
+import {
+  UiPreferencesProvider,
+  type UiPreferencesClient,
+} from "@/features/preferences/ui-preferences-provider";
 import { SystemStatusProvider } from "@/features/system-status/system-status-provider";
 import type { SystemApi } from "@/lib/api/client";
-import type { Me } from "@/lib/api/contracts";
+import type { Me, UiPreferences } from "@/lib/api/contracts";
+import { DEFAULT_UI_PREFERENCES } from "@/lib/ui-preferences";
 import { ApiError } from "@/lib/api/client";
 
 export const HEALTH = { status: "ok" as const, service: "kvl-ai-call-api", version: "development" };
@@ -94,20 +99,50 @@ export function fakeAuthClient(me: Me = makeMe()) {
   return { me: vi.fn().mockResolvedValue(me), logout: vi.fn().mockResolvedValue(undefined) };
 }
 
+/** In-memory UI preferences API (starts empty = default layout). */
+export function fakePrefsClient(
+  initial: UiPreferences = DEFAULT_UI_PREFERENCES,
+): UiPreferencesClient & { stored: () => UiPreferences } {
+  let stored = initial;
+  return {
+    stored: () => stored,
+    get: vi.fn(async () => ({ preferences: stored, updated_at: null })),
+    save: vi.fn(async (p: UiPreferences) => {
+      stored = p;
+      return { preferences: p, updated_at: new Date().toISOString() };
+    }),
+    reset: vi.fn(async () => {
+      stored = DEFAULT_UI_PREFERENCES;
+      return undefined;
+    }),
+  };
+}
+
 export function renderWithProviders(
   ui: ReactElement,
   mode: "online" | "degraded" | "offline" = "online",
-  { me = makeMe(), authClient = fakeAuthClient(me) } = {},
+  {
+    me = makeMe(),
+    authClient = fakeAuthClient(me),
+    prefsClient = fakePrefsClient(),
+  }: {
+    me?: Me;
+    authClient?: ReturnType<typeof fakeAuthClient>;
+    prefsClient?: UiPreferencesClient;
+  } = {},
 ) {
   const client = fakeClient(mode);
   return {
     client,
     authClient,
+    prefsClient,
     ...render(
       <AuthProvider initialMe={me} client={authClient}>
         <ToastProvider>
           <SystemStatusProvider client={client} intervalMs={60_000}>
-            <ShellProvider>{ui}</ShellProvider>
+            <UiPreferencesProvider client={prefsClient}>
+              <ShellProvider>{ui}</ShellProvider>
+            </UiPreferencesProvider>
           </SystemStatusProvider>
         </ToastProvider>
       </AuthProvider>,

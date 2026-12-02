@@ -3587,3 +3587,18 @@ export const dataRequestSchema = z.object({
   created_at: z.string(),
 });
 export type DataRequest = z.infer<typeof dataRequestSchema>;
+
+// ---- Customizable shell: per-user UI preferences (/me/ui-preferences) ----
+const prefKeys = z.array(z.string()).max(40);
+const orderedPrefsSchema = z.object({ order: prefKeys, hidden: prefKeys });
+export const uiPreferencesSchema = z.object({
+  version: z.literal(1),
+  sidebar: orderedPrefsSchema.extend({ pinned: prefKeys, width: z.number().int().nullable() }),
+  topnav: orderedPrefsSchema,
+  dashboard: orderedPrefsSchema,
+});
+export type UiPreferences = z.infer<typeof uiPreferencesSchema>;
+export const uiPreferencesResponseSchema = z.object({
+  preferences: uiPreferencesSchema,
+  updated_at: z.string().nullable(),
+});

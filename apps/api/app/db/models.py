@@ -381,3 +381,26 @@ from app.db.models_voice import *  # noqa: E402,F403  (register Phase 8 tables o
 from app.db.models_voice_clone import *  # noqa: E402,F403  (register own-voice studio tables)
 from app.db.models_voice_studio import *  # noqa: E402,F403  (register Phase 11 tables on the metadata)
 from app.db.models_workflows import *  # noqa: E402,F403  (register Phase 17 tables on the metadata)
+
+
+class UserUiPreferences(TimestampMixin, Base):
+    """Per-user interface layout (panel order/visibility, sidebar width).
+
+    Cosmetic only: it never grants access. Modules the user cannot open stay hidden or
+    disabled regardless of what is stored here; the server enforces every permission.
+    """
+
+    __tablename__ = "user_ui_preferences"
+    __table_args__ = (
+        CheckConstraint(
+            "jsonb_typeof(preferences) = 'object' AND pg_column_size(preferences) <= 16384",
+            name="preferences_shape",
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    preferences: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )

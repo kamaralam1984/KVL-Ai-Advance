@@ -78,6 +78,8 @@ import {
   importPreviewSchema,
   leadActivitySchema,
   leadListSchema,
+  uiPreferencesResponseSchema,
+  type UiPreferences,
   leadSchema,
   noteSchema,
   tagSchema,
@@ -380,6 +382,13 @@ export function createApiClient({
     },
     logout: () => post("/auth/logout", noContent),
     me: (o?: RequestOptions) => get("/auth/me", meSchema, o),
+    // ---- customizable shell: per-user layout ----
+    uiPreferences: {
+      get: (o?: RequestOptions) => get("/me/ui-preferences", uiPreferencesResponseSchema, o),
+      save: (prefs: UiPreferences) =>
+        request("PUT", "/me/ui-preferences", uiPreferencesResponseSchema, { body: prefs }),
+      reset: () => request("DELETE", "/me/ui-preferences", noContent),
+    },
     requestPasswordReset: (email: string) =>
       post("/auth/password-reset/request", acceptedSchema, { email }),
     completePasswordReset: (token: string, newPassword: string) =>

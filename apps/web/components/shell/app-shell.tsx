@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { CustomizePanel } from "@/features/preferences/customize-panel";
+
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./top-bar";
 
@@ -19,6 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <CustomizePanel />
     </div>
   );
 }
