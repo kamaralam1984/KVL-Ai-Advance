@@ -26,6 +26,9 @@ PLATFORM_PERMISSIONS: Final[dict[str, str]] = {
     "security.sessions.manage": "Revoke other users' sessions.",
     "tenants.read": "List workspaces and their status (metadata only, never workspace data).",
     "tenants.manage": "Suspend or reactivate workspaces (reason required, audited).",
+    # Phase 19 — platform billing administration
+    "billing.admin": "Manage plans, prices, subscriptions and view invoices across workspaces.",
+    "billing.financial": "Record payments, credits and refunds (reason required, audited).",
 }
 # Back-compat alias used by Phase 2 code paths.
 PERMISSIONS: Final = PLATFORM_PERMISSIONS
@@ -37,7 +40,10 @@ PLATFORM_ROLES: Final[dict[str, tuple[str, frozenset[str]]]] = {
         "Full platform administration. Only a platform owner can grant this role.",
         _PLATFORM_ALL,
     ),
-    "platform_admin": ("Platform operations, security and workspace status.", _PLATFORM_ALL),
+    "platform_admin": (
+        "Platform operations, security and workspace status.",
+        _PLATFORM_ALL - {"billing.financial"},
+    ),
     "platform_support": (
         "Read-only platform support: users, security events and workspace status.",
         frozenset({"users.read", "security.events.read", "tenants.read"}),
@@ -206,6 +212,9 @@ TENANT_PERMISSIONS: Final[dict[str, str]] = {
     "analytics.export": "Export analytics data.",
     "analytics.schedule": "Schedule report delivery.",
     "analytics.data_quality": "View and resolve analytics data-quality issues.",
+    # Phase 19 — billing
+    "billing.view": "View the workspace plan, usage and invoices.",
+    "billing.manage": "Change plan, cancel, pay invoices and edit the billing profile.",
 }
 
 _TENANT_ALL: Final = frozenset(TENANT_PERMISSIONS)

@@ -113,6 +113,16 @@ class Settings(BaseSettings):
     elevenlabs_api_key: SecretStr | None = None
     # Phase 9 knowledge base (ADR-901). Limits are surfaced to users; keep them honest.
     voyage_api_key: SecretStr | None = None
+    # Phase 19 billing (ADR-1901). Stripe is disabled until both keys are set; the manual
+    # provider (platform staff record bank/UPI payments) always works.
+    stripe_secret_key: SecretStr | None = None
+    stripe_webhook_secret: SecretStr | None = None
+    # Tax rate, e.g. 18 for GST once the owner confirms; credits above the threshold need 2 staff.
+    billing_tax_percent: float = Field(default=0.0, ge=0, le=50)
+    billing_tax_label: str = "GST"
+    billing_invoice_due_days: int = Field(default=7, ge=0, le=60)
+    billing_grace_days: int = Field(default=7, ge=0, le=60)
+    billing_credit_approval_minor: int = Field(default=500000, ge=0)
     kb_storage_dir: str = "./var/kb"
     kb_max_upload_bytes: int = 15 * 1024 * 1024
     kb_max_document_pages: int = 500
@@ -169,6 +179,8 @@ class Settings(BaseSettings):
         "anthropic_api_key",
         "elevenlabs_api_key",
         "voyage_api_key",
+        "stripe_secret_key",
+        "stripe_webhook_secret",
         "kvl_tts_token",
         mode="before",
     )

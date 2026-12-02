@@ -268,6 +268,12 @@ def publish(
     if v["sensitive"] and not confirm_sensitive:
         raise AppError("This workflow has sensitive actions; confirm them to publish.", code="workflow_sensitive_unconfirmed",
                        details={"sensitive": v["sensitive"]})  # fmt: skip
+    from app.services.billing import entitlements as billing
+
+    billing.require_feature(ctx.db, ctx.tenant_id, "workflows")
+    live = ctx.db.scalar(select(func.count()).select_from(Workflow).where(Workflow.tenant_id == ctx.tenant_id, Workflow.status == "published",
+                                                                          Workflow.id != wf.id)) or 0  # fmt: skip
+    billing.require_quota(ctx.db, ctx.tenant_id, "workflows_published", int(live))
     trig = d["trigger"]
     n = (
         int(

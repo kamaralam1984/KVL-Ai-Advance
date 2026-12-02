@@ -37,6 +37,8 @@ EVENT_TYPES: Final = frozenset(
         "role_removed",
         "email_delivery",
         "tenant_status_changed",
+        "billing_catalog_changed",
+        "billing_admin_action",
     }
 )
 

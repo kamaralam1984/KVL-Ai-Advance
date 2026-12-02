@@ -31,6 +31,7 @@ def purge_expired(db_factory: Any) -> int:
 
 def worker_loop(db_factory: Any, *, idle_sleep_s: float = 1.0, stop: Any = None) -> None:
     from app.services.analytics import service as analytics
+    from app.services.billing import service as billing
     from app.services.callcenter import service as callcenter
     from app.services.execution import engine
     from app.services.intelligence import pipeline as intelligence
@@ -50,6 +51,7 @@ def worker_loop(db_factory: Any, *, idle_sleep_s: float = 1.0, stop: Any = None)
             ("intelligence", intelligence.run_once),
             ("workflows", workflows.run_once),
             ("analytics", analytics.run_once),
+            ("billing", billing.run_once),
         ):
             try:
                 busy = step(db_factory) is not None or busy

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.permissions import TENANT_ROLES
@@ -354,9 +354,19 @@ def test_removed_member_can_be_reinvited_and_suspended_cannot_bypass(auth_env: s
         )
 
 
-def test_invitations_rate_limited_per_actor(auth_client: TestClient) -> None:
+def test_invitations_rate_limited_per_actor(auth_client: TestClient, db_session: Session) -> None:
     signed_in(auth_client, "inviter@example.com")
     t = workspace_id(auth_client, "Busy Co", "busy-co")
+    # Internal plan (unlimited seats): this test measures the rate limit, not the seat quota.
+    db_session.execute(
+        text(
+            "UPDATE billing_subscriptions SET status = 'active', plan_version_id = "
+            "(SELECT current_version_id FROM billing_plans WHERE code = 'internal') "
+            "WHERE tenant_id = :t"
+        ),
+        {"t": t},
+    )
+    db_session.commit()
     for i in range(30):
         res = auth_client.post(
             f"/api/v1/tenants/{t}/invitations",

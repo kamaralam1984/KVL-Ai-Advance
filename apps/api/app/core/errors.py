@@ -155,3 +155,15 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(Exception, _unhandled_error)
+
+
+class PaymentRequiredError(AppError):
+    """A plan limit or billing state blocks this paid operation (HTTP 402, actionable message)."""
+
+    status_code = 402
+    code = "plan_limit"
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"

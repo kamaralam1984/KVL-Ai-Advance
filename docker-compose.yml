@@ -67,6 +67,12 @@ services:
       ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
       # Phase 9 knowledge base (ADR-901). Without a Voyage key, search is keyword-only.
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      # Phase 19 billing (ADR-1901): Stripe stays disabled until both are set.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      BILLING_TAX_PERCENT: ${BILLING_TAX_PERCENT:-0}
+      BILLING_INVOICE_DUE_DAYS: ${BILLING_INVOICE_DUE_DAYS:-7}
+      BILLING_CREDIT_APPROVAL_MINOR: ${BILLING_CREDIT_APPROVAL_MINOR:-500000}
       KB_STORAGE_DIR: /data/kb
       # Phase 11 voice studio limits (ADR-1101)
       VOICE_PREVIEW_ENABLED: ${VOICE_PREVIEW_ENABLED:-true}
@@ -126,6 +132,10 @@ services:
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       # Phase 12: the worker also runs Testing Lab suite cases (model calls, no telephony).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Phase 19: the worker closes billing periods and issues invoices (ADR-1901).
+      BILLING_TAX_PERCENT: ${BILLING_TAX_PERCENT:-0}
+      BILLING_INVOICE_DUE_DAYS: ${BILLING_INVOICE_DUE_DAYS:-7}
+      BILLING_GRACE_DAYS: ${BILLING_GRACE_DAYS:-7}
       KB_STORAGE_DIR: /data/kb
       # Phase 14: the worker is also the auto dialer (ADR-1401). It places provider calls,
       # so it needs the telephony key, the public callback/stream URL and the voice keys.

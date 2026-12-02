@@ -346,6 +346,9 @@ def create_export(
     ctx: TenantContext, definition: dict[str, Any], fmt: str, report_id: uuid.UUID | None = None
 ) -> dict[str, Any]:
     ctx.require("analytics.export")
+    from app.services.billing import entitlements as billing
+
+    billing.require_feature(ctx.db, ctx.tenant_id, "analytics_export")
     d = _validate_def(ctx, definition)
     res = run_report(ctx, d)
     content = _rows_csv(res) if fmt == "csv" else json.dumps(res, default=str).encode()
@@ -423,6 +426,9 @@ def save_schedule(ctx: TenantContext, rid: uuid.UUID, data: dict[str, Any]) -> d
             "Share the report with the workspace before sending it to others.",
             code="invalid_recipients",
         )
+    from app.services.billing import entitlements as billing
+
+    billing.require_feature(ctx.db, ctx.tenant_id, "analytics_export")
     s = AnalyticsReportSchedule(tenant_id=ctx.tenant_id, report_id=r.id, schedule=data["schedule"], recipients=rec, channel=data.get("channel", "in_app"),
                                 next_run_at=sched.next_run(data["schedule"], now()), expires_at=data.get("expires_at"), enabled=True, created_by=ctx.user_id)  # fmt: skip
     ctx.db.add(s)

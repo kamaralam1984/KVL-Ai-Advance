@@ -585,6 +585,11 @@ def initiate_call(
             raise AppError("Conference calls need a room.", code="invalid_channel")
     elif channel != "provider_message":
         raise AppError("Unknown call channel.", code="invalid_channel")
+    from app.services.billing import entitlements as billing  # Phase 19: plan state + call minutes
+
+    if channel == "conference":
+        billing.require_feature(ctx.db, ctx.tenant_id, "call_center")
+    billing.require_meter(ctx.db, ctx.tenant_id, "call_minutes")
     if circuit.is_open(p.id):
         raise _block(
             ctx,
@@ -1696,6 +1701,13 @@ def place_system_call(
         raise CallBlockedError("A number cannot call itself.", code="invalid_destination")
     if circuit.is_open(provider.id):
         raise CallBlockedError("The provider is failing right now.", code="provider_unavailable")
+    from app.core.errors import PaymentRequiredError
+    from app.services.billing import entitlements as billing
+
+    try:
+        billing.require_meter(db, tenant_id, "call_minutes")
+    except PaymentRequiredError as exc:
+        raise CallBlockedError(exc.message, code="plan_limit") from None
     call = TelephonyCall(
         tenant_id=tenant_id,
         provider_id=provider.id,

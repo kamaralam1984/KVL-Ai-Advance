@@ -234,6 +234,11 @@ def create_tenant(
     )
     db.add(membership)
     db.flush()
+    from app.services.billing.service import (
+        start_trial,  # Phase 19: every new workspace starts a trial
+    )
+
+    start_trial(db, tenant_id, principal.user.id)
     record_tenant_event(
         db,
         tenant_id,

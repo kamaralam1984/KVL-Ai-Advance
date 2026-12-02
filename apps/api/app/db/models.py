@@ -364,6 +364,7 @@ class TenantAuditEvent(UUIDPrimaryKeyMixin, Base):
 
 from app.db.models_agents import *  # noqa: E402,F403  (register Phase 10 tables on the metadata)
 from app.db.models_analytics import *  # noqa: E402,F403  (register Phase 18 tables on the metadata)
+from app.db.models_billing import *  # noqa: E402,F403  (register Phase 19 tables on the metadata)
 from app.db.models_callcenter import *  # noqa: E402,F403  (register Phase 15 tables on the metadata)
 from app.db.models_campaigns import *  # noqa: E402,F403  (register Phase 13 tables on the metadata)
 from app.db.models_crm import *  # noqa: E402,F403  (register Phase 5 tables on the metadata)

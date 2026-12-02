@@ -3119,3 +3119,290 @@ export const anDqSchema = z.object({
   ),
 });
 export type AnDq = z.infer<typeof anDqSchema>;
+
+// ---------------------------------------------------------------- Phase 19 billing (ADR-1901)
+export const billPlanSchema = z.object({
+  plan_id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  public: z.boolean(),
+  version_id: z.string(),
+  version: z.number(),
+  currency: z.string(),
+  interval: z.string(),
+  base_price_minor: z.number(),
+  price_label: z.string(),
+  trial_days: z.number(),
+  entitlements: z.record(z.string(), z.record(z.string(), z.unknown())),
+  meters: z.record(z.string(), z.record(z.string(), z.unknown())),
+  current: z.boolean().optional(),
+});
+export type BillPlan = z.infer<typeof billPlanSchema>;
+export const billInvoiceSchema = z.object({
+  id: z.string(),
+  number: z.string(),
+  kind: z.string(),
+  status: z.string(),
+  currency: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  subtotal_minor: z.number(),
+  credits_minor: z.number(),
+  tax_minor: z.number(),
+  tax_label: z.string().nullable(),
+  total_minor: z.number(),
+  total_label: z.string(),
+  due_at: z.string(),
+  finalized_at: z.string(),
+  paid_at: z.string().nullable(),
+});
+export type BillInvoice = z.infer<typeof billInvoiceSchema>;
+export const billInvoiceDetailSchema = billInvoiceSchema.extend({
+  snapshot: z.record(z.string(), z.unknown()),
+  lines: z.array(
+    z.object({
+      kind: z.string(),
+      description: z.string(),
+      meter_key: z.string().nullable(),
+      quantity: z.number(),
+      unit: z.string(),
+      included: z.number(),
+      unit_price_minor: z.number(),
+      amount_minor: z.number(),
+    }),
+  ),
+  payments: z.array(
+    z.object({
+      provider: z.string(),
+      amount_minor: z.number(),
+      status: z.string(),
+      failure_reason: z.string().nullable(),
+      created_at: z.string(),
+    }),
+  ),
+  pay_instructions: z.string().nullable(),
+});
+export type BillInvoiceDetail = z.infer<typeof billInvoiceDetailSchema>;
+export const billUsageSchema = z.object({
+  meter: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  definition: z.string(),
+  used: z.number(),
+  included: z.number().nullable(),
+  remaining: z.number().nullable(),
+  policy: z.string(),
+  unit_price_minor: z.number(),
+  overage: z.number(),
+  overage_minor: z.number(),
+  percent: z.number().nullable(),
+});
+export type BillUsage = z.infer<typeof billUsageSchema>;
+const billProvidersSchema = z.record(
+  z.string(),
+  z.object({ available: z.boolean(), detail: z.string() }),
+);
+export const billProfileSchema = z.object({
+  legal_name: z.string().nullable(),
+  billing_email: z.string().nullable(),
+  address: z.record(z.string(), z.string()),
+  tax_id: z.string().nullable(),
+  provider: z.string(),
+});
+export type BillProfile = z.infer<typeof billProfileSchema>;
+export const billOverviewSchema = z.object({
+  subscription: z
+    .object({
+      id: z.string(),
+      status: z.string(),
+      restricted: z.boolean(),
+      reason: z.string().nullable(),
+      period_start: z.string(),
+      period_end: z.string(),
+      trial_end: z.string().nullable(),
+      grace_until: z.string().nullable(),
+      cancel_at_period_end: z.boolean(),
+      provider: z.string(),
+      version: z.number(),
+    })
+    .nullable(),
+  plan: billPlanSchema.optional(),
+  pending_change: billPlanSchema
+    .extend({ effective: z.string().nullable(), effective_at: z.string().nullable() })
+    .nullable()
+    .optional(),
+  entitlements: z
+    .array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        type: z.string(),
+        source: z.string(),
+        enabled: z.boolean().nullable().optional(),
+        limit: z.number().nullable().optional(),
+        used: z.number().nullable().optional(),
+      }),
+    )
+    .optional(),
+  usage: z.array(billUsageSchema).optional(),
+  usage_as_of: z.string().optional(),
+  projected_overage_minor: z.number().optional(),
+  next_invoice_estimate_minor: z.number().optional(),
+  addons: z
+    .array(
+      z.object({
+        code: z.string(),
+        name: z.string(),
+        quantity: z.number(),
+        price_minor: z.number(),
+        grants: z.record(z.string(), z.number()),
+      }),
+    )
+    .optional(),
+  open_invoices: z.array(billInvoiceSchema).optional(),
+  recovery: z.string().nullable().optional(),
+  profile: billProfileSchema.optional(),
+  providers: billProvidersSchema,
+  policy: z
+    .object({
+      tax_percent: z.number(),
+      tax_label: z.string(),
+      invoice_due_days: z.number(),
+      grace_days: z.number(),
+      cancellation: z.string(),
+    })
+    .optional(),
+});
+export type BillOverview = z.infer<typeof billOverviewSchema>;
+export const billPlansSchema = z.object({
+  plans: z.array(billPlanSchema),
+  addons: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      price_minor: z.number(),
+      currency: z.string(),
+      grants: z.record(z.string(), z.number()),
+    }),
+  ),
+  entitlement_labels: z.record(z.string(), z.string()),
+  meter_labels: z.record(z.string(), z.string()),
+});
+export type BillPlans = z.infer<typeof billPlansSchema>;
+export const billPreviewSchema = z.object({
+  kind: z.string(),
+  current: billPlanSchema,
+  proposed: billPlanSchema,
+  charge_now_minor: z.number(),
+  charge_now_label: z.string(),
+  effective_at: z.string(),
+  note: z.string(),
+  conflicts: z.array(
+    z.object({
+      entitlement: z.string(),
+      label: z.string(),
+      used: z.number().optional(),
+      limit: z.number().optional(),
+      effect: z.string(),
+    }),
+  ),
+  overage_terms: z.record(z.string(), z.record(z.string(), z.unknown())),
+  subscription_version: z.number(),
+});
+export type BillPreview = z.infer<typeof billPreviewSchema>;
+export const billUsageDetailSchema = z.object({
+  meter: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  definition: z.string(),
+  period_start: z.string(),
+  trend: z.array(z.object({ day: z.string(), quantity: z.number() })),
+  events: z.array(
+    z
+      .object({
+        source_module: z.string(),
+        source_record_id: z.string().nullable(),
+        quantity: z.number(),
+        unit: z.string(),
+        occurred_at: z.string(),
+      })
+      .passthrough(),
+  ),
+});
+export type BillUsageDetail = z.infer<typeof billUsageDetailSchema>;
+export const billAdminOverviewSchema = z.object({
+  subscriptions: z.array(
+    z.object({
+      tenant_id: z.string(),
+      tenant_name: z.string(),
+      tenant_slug: z.string(),
+      plan_code: z.string().nullable(),
+      plan_version: z.number().nullable(),
+      status: z.string().nullable(),
+      current_period_end: z.string().nullable(),
+      trial_end: z.string().nullable(),
+      open_invoices: z.number(),
+      open_minor: z.number(),
+      currency: z.string().nullable(),
+    }),
+  ),
+  catalog: z.array(z.record(z.string(), z.unknown())),
+  providers: billProvidersSchema,
+  provider_events: z.array(
+    z.object({
+      id: z.string(),
+      provider: z.string(),
+      event_id: z.string(),
+      event_type: z.string(),
+      status: z.string(),
+      attempts: z.number(),
+      error: z.string().nullable(),
+      received_at: z.string(),
+    }),
+  ),
+});
+export type BillAdminOverview = z.infer<typeof billAdminOverviewSchema>;
+export const billAdminTenantSchema = z.object({
+  tenant_id: z.string(),
+  status: z.string(),
+  plan: billPlanSchema,
+  period_start: z.string(),
+  period_end: z.string(),
+  trial_end: z.string().nullable(),
+  grace_until: z.string().nullable(),
+  usage: z.array(billUsageSchema),
+  invoices: z.array(billInvoiceSchema),
+  history: z.array(
+    z.object({
+      from: z.string().nullable(),
+      to: z.string(),
+      source: z.string(),
+      details: z.record(z.string(), z.unknown()),
+      at: z.string(),
+    }),
+  ),
+  adjustments: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      amount_minor: z.number(),
+      status: z.string(),
+      reason: z.string(),
+      created_by: z.string().nullable(),
+      created_at: z.string(),
+    }),
+  ),
+  overrides: z.array(
+    z.object({
+      id: z.string(),
+      key: z.string(),
+      value: z.record(z.string(), z.unknown()),
+      reason: z.string(),
+      expires_at: z.string().nullable(),
+      created_at: z.string(),
+    }),
+  ),
+  profile: billProfileSchema,
+});
+export type BillAdminTenant = z.infer<typeof billAdminTenantSchema>;

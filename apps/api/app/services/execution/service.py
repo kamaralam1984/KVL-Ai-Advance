@@ -564,6 +564,10 @@ def start(ctx: TenantContext, campaign_id: uuid.UUID, *, provider_id: uuid.UUID,
             )
         return existing, False
     c = camp.get(ctx, campaign_id)
+    from app.services.billing import entitlements as billing
+
+    billing.require_feature(ctx.db, ctx.tenant_id, "auto_dialer")
+    billing.require_meter(ctx.db, ctx.tenant_id, "call_minutes")
     if mode not in MODES:
         raise AppError("Unknown execution mode.", code="invalid_execution_mode")
     if not 1 <= max_duration_hours <= MAX_DURATION_HOURS:

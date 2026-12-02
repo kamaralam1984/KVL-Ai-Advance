@@ -4,6 +4,7 @@ from app.api.v1.endpoints import (
     agents,
     analytics,
     auth,
+    billing,
     callcenter,
     campaigns,
     crm,
@@ -49,3 +50,6 @@ api_router.include_router(intelligence.router)
 api_router.include_router(workflows.router)
 api_router.include_router(workflows.hooks)
 api_router.include_router(analytics.router)
+api_router.include_router(billing.router)
+api_router.include_router(billing.platform)
+api_router.include_router(billing.hooks)

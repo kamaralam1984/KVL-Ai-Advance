@@ -105,6 +105,20 @@ def enqueue(
     job = CallIntelligenceJob(tenant_id=call.tenant_id, call_id=call.id, job_type=job_type, status="queued", stage="transcript",
                               idempotency_key=key[:100], processing_version=PROCESSING_VERSION, requested_by=requested_by,
                               next_attempt_at=now(), stage_log={})  # fmt: skip
+    from app.core.errors import PaymentRequiredError
+    from app.services.billing import entitlements as billing
+
+    try:  # Phase 19: plan feature + AI analysis allowance
+        billing.require_feature(db, call.tenant_id, "call_intelligence")
+        billing.require_meter(db, call.tenant_id, "ai_analyses")
+    except PaymentRequiredError as exc:
+        if requested_by is not None:
+            raise
+        job.status, job.error_code, job.error_message_safe = (
+            "cancelled",
+            "plan_limit",
+            exc.message[:300],
+        )
     db.add(job)
     try:
         with db.begin_nested():

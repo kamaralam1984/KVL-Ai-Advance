@@ -92,6 +92,12 @@ def create(
     )
     if (count or 0) >= MAX_AGENTS:
         raise AppError(f"A workspace can have at most {MAX_AGENTS} agents.", code="agent_limit")
+    from app.services.billing import entitlements as billing
+    from app.services.billing.service import quota_usage
+
+    billing.require_quota(
+        ctx.db, ctx.tenant_id, "ai_agents", quota_usage(ctx.db, ctx.tenant_id)["ai_agents"]
+    )
     cfg = config if config is not None else AgentConfig().model_dump()
     a = AiAgent(
         tenant_id=ctx.tenant_id,

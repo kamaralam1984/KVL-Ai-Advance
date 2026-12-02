@@ -64,6 +64,12 @@ def create_invitation(
     limiter.hit("invite_tenant", str(ctx.tenant_id))
     limiter.hit("invite_actor", str(ctx.user_id))
     email = normalize_email(email)
+    from app.services.billing import entitlements as billing
+    from app.services.billing.service import quota_usage
+
+    billing.require_quota(
+        ctx.db, ctx.tenant_id, "seats", quota_usage(ctx.db, ctx.tenant_id)["seats"]
+    )
     role = system_role(ctx.db, role_key)
     if role.key == TENANT_OWNER_ROLE:
         raise AppError(

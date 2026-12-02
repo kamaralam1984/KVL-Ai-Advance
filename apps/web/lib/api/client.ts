@@ -4,6 +4,15 @@ import {
   anCatalogSchema,
   anDashboardSchema,
   anDqSchema,
+  billAdminOverviewSchema,
+  billAdminTenantSchema,
+  billInvoiceDetailSchema,
+  billInvoiceSchema,
+  billOverviewSchema,
+  billPlansSchema,
+  billPreviewSchema,
+  billProfileSchema,
+  billUsageDetailSchema,
   anReportSchema,
   anResultSchema,
   notificationsSchema,
@@ -1007,6 +1016,62 @@ export function createApiClient({
           post(`${base}/reports/${t(id)}/schedules`, z.record(z.string(), z.unknown()), body),
         dataQuality: (o?: RequestOptions) => get(`${base}/data-quality`, anDqSchema, o),
         runDataQuality: () => post(`${base}/data-quality/run`, anDqSchema),
+      };
+    },
+    billing: (tenantId: string) => {
+      const base = `/tenants/${t(tenantId)}/billing`;
+      return {
+        overview: (o?: RequestOptions) => get(base, billOverviewSchema, o),
+        plans: (o?: RequestOptions) => get(`${base}/plans`, billPlansSchema, o),
+        usage: (meter: string, o?: RequestOptions) =>
+          get(`${base}/usage/${t(meter)}`, billUsageDetailSchema, o),
+        preview: (plan_code: string) => post(`${base}/preview`, billPreviewSchema, { plan_code }),
+        change: (plan_code: string, subscription_version: number) =>
+          post(
+            `${base}/change`,
+            z.object({
+              kind: z.string(),
+              invoice: billInvoiceSchema.nullable(),
+              overview: billOverviewSchema,
+            }),
+            { plan_code, subscription_version },
+          ),
+        cancelChange: () => post(`${base}/change/cancel`, billOverviewSchema),
+        cancel: (reason: string | null) => post(`${base}/cancel`, billOverviewSchema, { reason }),
+        resume: () => post(`${base}/resume`, billOverviewSchema),
+        addon: (code: string, quantity: number) =>
+          post(`${base}/addons`, billOverviewSchema, { code, quantity }),
+        profile: (body: Record<string, unknown>) =>
+          request("PATCH", `${base}/profile`, billProfileSchema, { body }),
+        invoices: (o?: RequestOptions) => get(`${base}/invoices`, z.array(billInvoiceSchema), o),
+        invoice: (id: string, o?: RequestOptions) =>
+          get(`${base}/invoices/${t(id)}`, billInvoiceDetailSchema, o),
+        checkout: (id: string) =>
+          post(`${base}/invoices/${t(id)}/checkout`, z.object({ url: z.string() })),
+      };
+    },
+    platformBilling: () => {
+      const base = "/platform/billing";
+      const ten = (id: string) => `${base}/tenants/${t(id)}`;
+      const any = z.record(z.string(), z.unknown());
+      return {
+        overview: (o?: RequestOptions) => get(base, billAdminOverviewSchema, o),
+        tenant: (id: string, o?: RequestOptions) => get(ten(id), billAdminTenantSchema, o),
+        recordPayment: (id: string, invoiceId: string, reference: string, reason: string) =>
+          post(`${ten(id)}/invoices/${t(invoiceId)}/payments`, any, { reference, reason }),
+        adjustment: (id: string, body: Record<string, unknown>) =>
+          post(`${ten(id)}/adjustments`, any, body),
+        decide: (id: string, adjId: string, approve: boolean) =>
+          post(`${ten(id)}/adjustments/${t(adjId)}/decision`, any, { approve }),
+        extendTrial: (id: string, days: number, reason: string) =>
+          post(`${ten(id)}/trial`, any, { days, reason }),
+        setPlan: (id: string, plan_code: string, reason: string) =>
+          post(`${ten(id)}/plan`, any, { plan_code, reason }),
+        override: (id: string, body: Record<string, unknown>) =>
+          post(`${ten(id)}/overrides`, any, body),
+        removeOverride: (id: string, overrideId: string) =>
+          request("DELETE", `${ten(id)}/overrides/${t(overrideId)}`, noContent),
+        retryEvent: (eventId: string) => post(`${base}/provider-events/${t(eventId)}/retry`, any),
       };
     },
     workflows: (tenantId: string) => {

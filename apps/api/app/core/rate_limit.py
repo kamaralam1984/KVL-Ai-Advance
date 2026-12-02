@@ -110,6 +110,9 @@ RULES: Final[dict[str, RateLimitRule]] = {
         # Phase 18 — analytics (live queries are bounded per user)
         _rule("analytics_query_user", 1200, 60 * 60),
         _rule("analytics_export_user", 60, 60 * 60),
+        # Phase 19 — billing (plan changes / checkout per workspace; provider webhooks per IP)
+        _rule("billing_change_tenant", 30, 60 * 60),
+        _rule("billing_webhook_ip", 600, 60),
     )
 }
 

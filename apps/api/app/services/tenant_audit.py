@@ -225,6 +225,23 @@ TENANT_EVENT_TYPES: Final = frozenset(
         "analytics.schedule_disabled",
         "analytics.report_delivered",
         "analytics.data_quality_checked",
+        "billing.trial_extended",
+        "billing.plan_change_requested",
+        "billing.plan_changed",
+        "billing.plan_change_cancelled",
+        "billing.cancel_scheduled",
+        "billing.cancel_reverted",
+        "billing.subscription_state_changed",
+        "billing.profile_updated",
+        "billing.invoice_issued",
+        "billing.payment_recorded",
+        "billing.payment_failed",
+        "billing.adjustment_requested",
+        "billing.adjustment_decided",
+        "billing.override_set",
+        "billing.override_removed",
+        "billing.addon_changed",
+        "billing.checkout_started",
     }
 )
 

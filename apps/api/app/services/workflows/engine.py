@@ -77,6 +77,17 @@ def start(db: Session, wf: Workflow, version: WorkflowVersion, *, source: str, k
     ex = WorkflowExecution(tenant_id=wf.tenant_id, workflow_id=wf.id, version_id=version.id, trigger_event_id=trigger_event_id, status="queued",
                            source=source, initiated_by=initiated_by, correlation_id=uuid.uuid4(), idempotency_key=key[:160], context=context,
                            current_node=version.definition.get("start"), next_run_at=now())  # fmt: skip
+    from app.core.errors import PaymentRequiredError
+    from app.services.billing import entitlements as billing
+
+    try:  # Phase 19: a plan limit parks the run visibly instead of dropping the event
+        billing.require_meter(db, wf.tenant_id, "workflow_executions")
+    except PaymentRequiredError as exc:
+        ex.status, ex.failure_code, ex.failure_summary = (
+            "needs_attention",
+            "plan_limit",
+            exc.message[:300],
+        )
     db.add(ex)
     try:
         with db.begin_nested():
