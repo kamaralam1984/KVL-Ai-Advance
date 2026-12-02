@@ -31,7 +31,7 @@ test.describe("Dialer", () => {
     await expect(call).toBeDisabled();
 
     // Per-user settings: bridge phone is validated by the API.
-    await page.getByRole("button", { name: "Dialer settings" }).click();
+    await page.getByRole("button", { name: "Dialer settings", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Dialer settings" });
     await dialog.getByLabel("Your bridge phone").fill("12");
     await dialog.getByRole("button", { name: "Save settings" }).click();

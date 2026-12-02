@@ -31,7 +31,10 @@ const DROP_RESPONSE_HEADERS = new Set([
   "transfer-encoding",
 ]);
 
-const UPSTREAM_TIMEOUT_MS = 15_000;
+// Longer than the slowest client timeout (own-voice model upload allows 300 s), so the
+// proxy never cuts off a request the browser is still willing to wait for. Each client
+// call keeps its own, shorter timeout.
+const UPSTREAM_TIMEOUT_MS = 310_000;
 
 function errorResponse(status: number, code: string, message: string): Response {
   return Response.json(

@@ -57,7 +57,10 @@ export function TopBar() {
         </div>
         <WorkspaceSwitcher className="hidden w-52 md:block lg:hidden" />
 
-        <nav aria-label="Sections" className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
+        <nav
+          aria-label="Sections"
+          className="-mx-1 -my-2 hidden min-w-0 flex-1 items-center gap-1 overflow-hidden px-1 py-2 xl:flex"
+        >
           {pick(TOPNAV_SLUGS).map((m) => {
             const active = pathname === moduleHref(m);
             const Icon = m.icon;
@@ -70,20 +73,20 @@ export function TopBar() {
                   m.status === "planned" ? `${m.label} — planned (${phaseLabel(m)})` : undefined
                 }
                 className={cn(
-                  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-[13.5px] transition-colors",
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 text-[13px] transition-colors 2xl:gap-2 2xl:px-3 2xl:text-[13.5px]",
                   active
                     ? "kvl-nav-active border border-[#f3c64d]/40 text-shell-text"
                     : "text-shell-muted hover:bg-shell-elevated hover:text-shell-text",
                 )}
               >
-                <Icon size={16} aria-hidden="true" strokeWidth={1.8} />
+                <Icon size={16} aria-hidden="true" strokeWidth={1.8} className="hidden 2xl:block" />
                 {m.shortLabel ?? m.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <Link
             href="/workflows?tab=inbox"
             aria-label="Notifications"
