@@ -20,7 +20,7 @@ KVL AI CALL must work with more than one carrier, and later phases (dialer, AI v
 ## Retries and ambiguity
 
 - Safe reads use bounded retries inside the adapter.
-- **Call initiation is never retried automatically.** The call row is committed *before* the provider request; on an ambiguous error it becomes `unknown / request_ambiguous` and must be **reconciled** (lookup by provider call ID, or by from/to/time window) before anyone retries.
+- **Call initiation is never retried automatically.** The call row is committed _before_ the provider request; on an ambiguous error it becomes `unknown / request_ambiguous` and must be **reconciled** (lookup by provider call ID, or by from/to/time window) before anyone retries.
 - A per-provider circuit breaker (5 availability failures / 60 s → open 30 s) fails fast during outages. Auth errors don't trip it.
 
 ## Consequences

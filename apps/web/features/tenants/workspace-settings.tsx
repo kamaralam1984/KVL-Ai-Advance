@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Tabs, type TabItem } from "@/components/ui";
 import { useAuth } from "@/features/auth/auth-provider";
 
+import { PrivacyTab } from "@/features/privacy/privacy-tab";
+
 import { AuditTab } from "./settings/audit-tab";
 import { DangerTab } from "./settings/danger-tab";
 import { GeneralTab } from "./settings/general-tab";
@@ -27,6 +29,7 @@ export function WorkspaceSettings() {
     },
     { id: "roles", label: "Roles", perm: "tenant.roles.read", content: <RolesTab /> },
     { id: "audit", label: "Audit log", perm: "tenant.audit.read", content: <AuditTab /> },
+    { id: "privacy", label: "Privacy", perm: "privacy.manage", content: <PrivacyTab /> },
     { id: "membership", label: "Leave & archive", perm: null, content: <DangerTab /> },
   ];
   const items = all.filter((t) => t.perm === null || canTenant(t.perm));

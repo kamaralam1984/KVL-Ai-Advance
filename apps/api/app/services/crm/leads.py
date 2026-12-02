@@ -315,6 +315,9 @@ def create_lead(ctx: TenantContext, data: dict[str, Any], *, allow_duplicate: bo
         source=data.get("source") or "manual",
     )
     apply_fields(ctx, lead, data, region)
+    from app.services.privacy.service import apply_suppression  # Phase 20: erased stays uncallable
+
+    apply_suppression(ctx.db, ctx.tenant_id, lead)
     # Consent is never implied by creation; DNC may be set (it is the restrictive choice).
     if data.get("assigned_user_id") is not None:
         if not ctx.can("crm.leads.assign") and data["assigned_user_id"] != ctx.user_id:

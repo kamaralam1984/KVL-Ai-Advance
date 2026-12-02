@@ -14,11 +14,11 @@
 
 See **[telephony-test-plan.md](../testing/telephony-test-plan.md)** for the spec-to-test map.
 
-| Layer | Suite                               | Covers                                                                                                                                                                                                               |
-| ----- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API   | `tests/test_telephony.py` (23)      | Adapter contract + error mapping, lifecycle, secrets + key rotation, provider lifecycle, numbers, call policy/consent/DNC/idempotency/reconcile, webhooks (signature, dedupe, order, replay, retry, dead-letter, sweep, retention), audit, isolation, log masking |
-| Web   | `tests/telephony.test.tsx` (12)     | Setup wizard + masking, activation gate, capabilities, audit, managers read-only, call form blocking, idempotent retry, unknown/late events, visibility polling                                                     |
-| E2E   | `e2e/telephony.spec.ts`             | Wizard → save → live test with fake credentials must fail → activation and calling blocked → cleanup; axe-core                                                                                                       |
+| Layer | Suite                           | Covers                                                                                                                                                                                                                                                            |
+| ----- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API   | `tests/test_telephony.py` (23)  | Adapter contract + error mapping, lifecycle, secrets + key rotation, provider lifecycle, numbers, call policy/consent/DNC/idempotency/reconcile, webhooks (signature, dedupe, order, replay, retry, dead-letter, sweep, retention), audit, isolation, log masking |
+| Web   | `tests/telephony.test.tsx` (12) | Setup wizard + masking, activation gate, capabilities, audit, managers read-only, call form blocking, idempotent retry, unknown/late events, visibility polling                                                                                                   |
+| E2E   | `e2e/telephony.spec.ts`         | Wizard → save → live test with fake credentials must fail → activation and calling blocked → cleanup; axe-core                                                                                                                                                    |
 
 ## What is covered (Phase 3 additions)
 

@@ -13,27 +13,27 @@
 
 ## Subphases
 
-| Subphase | Delivered |
-| --- | --- |
-| 13.1 Architecture | Migration `0014` (8 tables, RLS; triggers make versions, audience snapshots, records and approvals immutable); `campaigns.*` permissions; Campaign Manager navigation |
-| 13.2 Wizard & goals | Seven-step workspace: basics, goals and outcome categories, required fields; save with optimistic revision |
-| 13.3 Agent binding | Immutable agent version; readiness for voice (Phase 11), knowledge (Phase 9), engine keys (Phase 8), required fields and Testing Lab evidence (Phase 12, policy-controlled) |
-| 13.4 Audience | CRM filters or a CSV/XLSX file matched to the CRM; server eligibility (consent unknown never eligible, DNC, duplicates, suppression tags, overlap with live campaigns, time zone from the number or review); immutable snapshots; masked records view; formula-safe CSV report |
-| 13.5 Schedule & policy | Dates, time-zone strategy, days, windows within platform and workspace hours, blackout dates; preview (calendar, per-zone windows, no estimates); attempt policy knobs, capped, with never-retry outcomes |
-| 13.6 Rules & validation | Qualification, handoff, escalation and follow-up rules; fixed safety list; readiness (blocked, warning, info); immutable version with config hash |
-| 13.7 Approval & lifecycle | Server state machine; submit with warning acknowledgement; approve (no self-approval by default) or reject (reason required); invalidation on material change (confirmation, recorded); schedule, pause, resume, cancel, archive; activity timeline and audit |
-| 13.8 Templates, monitor, Phase 14 contract | Templates without contact data, applied as drafts; monitor shows no fake metrics; `execution-contract` and `execution-status` endpoints |
-| 13.9 QA | Tests below; docs: [guide](../campaigns/README.md), [API](../api/campaign-endpoints.md), [test plan](../testing/campaigns-test-plan.md), [permissions](../security/permissions.md#campaigns-phase-13) |
+| Subphase                                   | Delivered                                                                                                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 13.1 Architecture                          | Migration `0014` (8 tables, RLS; triggers make versions, audience snapshots, records and approvals immutable); `campaigns.*` permissions; Campaign Manager navigation                                                                                                          |
+| 13.2 Wizard & goals                        | Seven-step workspace: basics, goals and outcome categories, required fields; save with optimistic revision                                                                                                                                                                     |
+| 13.3 Agent binding                         | Immutable agent version; readiness for voice (Phase 11), knowledge (Phase 9), engine keys (Phase 8), required fields and Testing Lab evidence (Phase 12, policy-controlled)                                                                                                    |
+| 13.4 Audience                              | CRM filters or a CSV/XLSX file matched to the CRM; server eligibility (consent unknown never eligible, DNC, duplicates, suppression tags, overlap with live campaigns, time zone from the number or review); immutable snapshots; masked records view; formula-safe CSV report |
+| 13.5 Schedule & policy                     | Dates, time-zone strategy, days, windows within platform and workspace hours, blackout dates; preview (calendar, per-zone windows, no estimates); attempt policy knobs, capped, with never-retry outcomes                                                                      |
+| 13.6 Rules & validation                    | Qualification, handoff, escalation and follow-up rules; fixed safety list; readiness (blocked, warning, info); immutable version with config hash                                                                                                                              |
+| 13.7 Approval & lifecycle                  | Server state machine; submit with warning acknowledgement; approve (no self-approval by default) or reject (reason required); invalidation on material change (confirmation, recorded); schedule, pause, resume, cancel, archive; activity timeline and audit                  |
+| 13.8 Templates, monitor, Phase 14 contract | Templates without contact data, applied as drafts; monitor shows no fake metrics; `execution-contract` and `execution-status` endpoints                                                                                                                                        |
+| 13.9 QA                                    | Tests below; docs: [guide](../campaigns/README.md), [API](../api/campaign-endpoints.md), [test plan](../testing/campaigns-test-plan.md), [permissions](../security/permissions.md#campaigns-phase-13)                                                                          |
 
 ## Test results: Phases 11–13 together (2026-12-01, local)
 
-| Suite | Result |
-| --- | --- |
-| API `pytest` (PostgreSQL, RLS as `kvl_app`, migrations up/down/up to `0014`) | **417 passed**, 0 failed |
-| API `ruff` / `mypy` | Clean |
-| Web `vitest` | **162 passed** (17 files) |
-| Web `tsc --noEmit`, `eslint` | Clean |
-| E2E (Playwright, desktop/tablet/mobile + axe) | Final full run: **58 passed**, 16 skipped (by design), **2 failed**. Both failures are the Phase 10 Voice Lab pitch test (tablet and mobile), which **passes 3/3 when run alone**. The fake-mic pitch detection is load-sensitive in the full parallel run. All new Phase 11–13 specs pass on desktop, tablet and mobile |
+| Suite                                                                        | Result                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API `pytest` (PostgreSQL, RLS as `kvl_app`, migrations up/down/up to `0014`) | **417 passed**, 0 failed                                                                                                                                                                                                                                                                                                 |
+| API `ruff` / `mypy`                                                          | Clean                                                                                                                                                                                                                                                                                                                    |
+| Web `vitest`                                                                 | **162 passed** (17 files)                                                                                                                                                                                                                                                                                                |
+| Web `tsc --noEmit`, `eslint`                                                 | Clean                                                                                                                                                                                                                                                                                                                    |
+| E2E (Playwright, desktop/tablet/mobile + axe)                                | Final full run: **58 passed**, 16 skipped (by design), **2 failed**. Both failures are the Phase 10 Voice Lab pitch test (tablet and mobile), which **passes 3/3 when run alone**. The fake-mic pitch detection is load-sensitive in the full parallel run. All new Phase 11–13 specs pass on desktop, tablet and mobile |
 
 ## Issues found and fixed
 

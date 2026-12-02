@@ -47,7 +47,7 @@ def test_migrations_upgrade_downgrade_upgrade(clean_db: str, alembic_cfg: Config
     insp = inspect(engine)
     assert "app_metadata" in insp.get_table_names()
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0023"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0024"
         marker = conn.execute(
             text("SELECT value FROM app_metadata WHERE key='schema_foundation'")
         ).scalar()
@@ -96,7 +96,7 @@ def test_ready_ok_with_migrated_database(
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ready"
-    assert body["migration_revision"] == "0023"
+    assert body["migration_revision"] == "0024"
     assert body["checks"][0]["latency_ms"] is not None
     isolation = next(c for c in body["checks"] if c["name"] == "database_isolation")
     assert isolation["status"] == "ok"  # API runs as kvl_app: RLS applies

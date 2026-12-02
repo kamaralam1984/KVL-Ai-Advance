@@ -36,11 +36,14 @@ def worker_loop(db_factory: Any, *, idle_sleep_s: float = 1.0, stop: Any = None)
     from app.services.execution import engine
     from app.services.intelligence import pipeline as intelligence
     from app.services.kb import ingest
+    from app.services.ops.service import heartbeat
+    from app.services.privacy import service as privacy
     from app.services.testing import suites
     from app.services.workflows import engine as workflows
 
     logger.info("worker_started")
     last_purge = 0.0
+    last_beat = 0.0
     while stop is None or not stop.is_set():
         busy = False
         for name, step in (
@@ -52,6 +55,7 @@ def worker_loop(db_factory: Any, *, idle_sleep_s: float = 1.0, stop: Any = None)
             ("workflows", workflows.run_once),
             ("analytics", analytics.run_once),
             ("billing", billing.run_once),
+            ("privacy", privacy.run_once),
         ):
             try:
                 busy = step(db_factory) is not None or busy
@@ -65,5 +69,17 @@ def worker_loop(db_factory: Any, *, idle_sleep_s: float = 1.0, stop: Any = None)
                     logger.info("testing_sessions_purged", extra={"count": n})
             except Exception:
                 logger.exception("worker_purge_error")
+        if time.monotonic() - last_beat > 30:  # Phase 20: stuck-worker detection on the ops console
+            last_beat = time.monotonic()
+            hb = None
+            try:
+                hb = db_factory()
+                heartbeat(hb, "worker", busy=busy)
+                hb.commit()
+            except Exception:
+                logger.exception("worker_heartbeat_error")
+            finally:
+                if hb is not None:
+                    hb.close()
         if not busy:
             time.sleep(idle_sleep_s)

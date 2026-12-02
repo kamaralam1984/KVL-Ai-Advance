@@ -24,10 +24,10 @@ import { UpdatedAt } from "./widget-meta";
 
 const ICONS: Record<string, { icon: LucideIcon; tile: string }> = {
   calls_initiated: { icon: PhoneCall, tile: "bg-[#a86f12]" },
-  calls_connected: { icon: CheckCircle2, tile: "bg-success-ink" },
+  calls_connected: { icon: CheckCircle2, tile: "bg-[#0e6a3d]" },
   leads_interested: { icon: Sparkles, tile: "bg-[#6a4fd8]" },
-  appointments_booked: { icon: CalendarCheck, tile: "bg-info-ink" },
-  call_cost: { icon: Coins, tile: "bg-warning-ink" },
+  appointments_booked: { icon: CalendarCheck, tile: "bg-[#145ca5]" },
+  call_cost: { icon: Coins, tile: "bg-[#7f4a00]" },
   members_active: { icon: Users, tile: "bg-[#0f766e]" },
   members_joined: { icon: UserPlus, tile: "bg-[#0f766e]" },
   invitations_pending: { icon: MailPlus, tile: "bg-[#0f766e]" },
@@ -67,7 +67,9 @@ function KpiCard({ m, period }: { m: Metric; period: string }) {
   const value = m.status === "ok" && m.value !== null ? formatNumber(m.value) : "—";
   const caption =
     m.status === "unavailable"
-      ? `Available from Phase ${m.available_in_phase ?? "—"}`
+      ? m.available_in_phase
+        ? `Available from Phase ${m.available_in_phase}`
+        : "Not tracked yet"
       : m.status === "restricted"
         ? "Not visible for your role"
         : null;

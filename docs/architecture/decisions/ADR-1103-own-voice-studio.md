@@ -36,6 +36,7 @@ The web API proxy capped every request body at 64 KB, which broke any file uploa
 The kit lives in `services/tts/training` (see its README). It is a Piper v1.8.0 warm-start fine-tune, with resume and a time budget, verified by a CPU smoke test. The output is a `kvl-voice-model` zip.
 
 Installing (migration `0017`) works like this:
+
 - Only the speaker can install.
 - `consent_audio_sha256` must equal this project's consent recording.
 - The commercial flag comes from the base: `ljspeech` → true; `rohan` or unknown → false.

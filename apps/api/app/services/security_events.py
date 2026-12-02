@@ -39,6 +39,9 @@ EVENT_TYPES: Final = frozenset(
         "tenant_status_changed",
         "billing_catalog_changed",
         "billing_admin_action",
+        "mfa_changed",
+        "mfa_verify",
+        "platform_security_action",
     }
 )
 

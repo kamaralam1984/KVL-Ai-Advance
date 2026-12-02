@@ -29,6 +29,11 @@ PLATFORM_PERMISSIONS: Final[dict[str, str]] = {
     # Phase 19 — platform billing administration
     "billing.admin": "Manage plans, prices, subscriptions and view invoices across workspaces.",
     "billing.financial": "Record payments, credits and refunds (reason required, audited).",
+    # Phase 20 — security & operations
+    "security.manage": "Manage security findings, risk acceptances and incidents.",
+    "operations.read": "View platform health, backups, restore tests and releases.",
+    "operations.manage": "Record backups, deployments and launch-checklist evidence.",
+    "release.approve": "Record a go/no-go release approval (one per approver role).",
 }
 # Back-compat alias used by Phase 2 code paths.
 PERMISSIONS: Final = PLATFORM_PERMISSIONS
@@ -46,7 +51,7 @@ PLATFORM_ROLES: Final[dict[str, tuple[str, frozenset[str]]]] = {
     ),
     "platform_support": (
         "Read-only platform support: users, security events and workspace status.",
-        frozenset({"users.read", "security.events.read", "tenants.read"}),
+        frozenset({"users.read", "security.events.read", "tenants.read", "operations.read"}),
     ),
 }
 ROLES: Final = PLATFORM_ROLES
@@ -212,6 +217,8 @@ TENANT_PERMISSIONS: Final[dict[str, str]] = {
     "analytics.export": "Export analytics data.",
     "analytics.schedule": "Schedule report delivery.",
     "analytics.data_quality": "View and resolve analytics data-quality issues.",
+    # Phase 20 — privacy operations
+    "privacy.manage": "Set retention and legal hold; request and approve data access/erasure.",
     # Phase 19 — billing
     "billing.view": "View the workspace plan, usage and invoices.",
     "billing.manage": "Change plan, cancel, pay invoices and edit the billing profile.",

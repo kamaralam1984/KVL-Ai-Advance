@@ -13,6 +13,7 @@ The lab is a sandbox. It **never** places calls, sends messages or writes CRM da
    - an optional scenario and the model.
 
    Confirm the safety notice, then launch.
+
 2. **Session console.**
    - **Transcript:** search, filter by speaker, annotate turns. "Play voice" synthesizes an agent turn with the pinned voice profile, when a voice is bound and keys are set.
    - **Caller input:** type a message, or press **Next scripted turn** for scenarios. In voice mode, use **Record caller**; the mic level meter is live.
@@ -37,11 +38,11 @@ The lab is a sandbox. It **never** places calls, sends messages or writes CRM da
 
 ## Without provider keys
 
-| Missing key            | Effect                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`    | The platform floors still run (disclosure, opt-out, handoff, knowledge). The agent turn shows "The model is not configured". No reply is invented. |
-| `DEEPGRAM_API_KEY`     | Voice input is disabled, with the reason.                                                   |
-| `ELEVENLABS_API_KEY`   | "Play voice" is hidden, with the reason. A voice profile must also be bound to the agent.   |
+| Missing key          | Effect                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`  | The platform floors still run (disclosure, opt-out, handoff, knowledge). The agent turn shows "The model is not configured". No reply is invented. |
+| `DEEPGRAM_API_KEY`   | Voice input is disabled, with the reason.                                                                                                          |
+| `ELEVENLABS_API_KEY` | "Play voice" is hidden, with the reason. A voice profile must also be bound to the agent.                                                          |
 
 The worker (`kb-worker` service) needs `ANTHROPIC_API_KEY` too, so suites get real replies.
 
@@ -55,12 +56,12 @@ Use a real AI test call (AI Call Machine) for these. The Testing Lab says so in 
 
 ## Configuration (`.env`)
 
-| Setting                        | Default | Meaning                                         |
-| ------------------------------ | ------- | ----------------------------------------------- |
-| `TESTING_ENABLED`              | `true`  | Master switch                                   |
-| `TESTING_MAX_TURNS`            | `12`    | Caller turns per session (a scenario may set fewer) |
-| `TESTING_DAILY_SESSION_LIMIT`  | `200`   | Sessions per workspace per 24 h (includes suite cases) |
-| `TESTING_DAILY_AUDIO_LIMIT`    | `100`   | STT and TTS operations per workspace per 24 h   |
-| `TESTING_SUITE_MAX_CASES`      | `50`    | Scenarios per suite                             |
-| `TESTING_CASE_TIMEOUT_S`       | `180`   | Worker lease per case                           |
-| `TESTING_CASE_MAX_ATTEMPTS`    | `2`     | Upper bound on retries for transient model errors |
+| Setting                       | Default | Meaning                                                |
+| ----------------------------- | ------- | ------------------------------------------------------ |
+| `TESTING_ENABLED`             | `true`  | Master switch                                          |
+| `TESTING_MAX_TURNS`           | `12`    | Caller turns per session (a scenario may set fewer)    |
+| `TESTING_DAILY_SESSION_LIMIT` | `200`   | Sessions per workspace per 24 h (includes suite cases) |
+| `TESTING_DAILY_AUDIO_LIMIT`   | `100`   | STT and TTS operations per workspace per 24 h          |
+| `TESTING_SUITE_MAX_CASES`     | `50`    | Scenarios per suite                                    |
+| `TESTING_CASE_TIMEOUT_S`      | `180`   | Worker lease per case                                  |
+| `TESTING_CASE_MAX_ATTEMPTS`   | `2`     | Upper bound on retries for transient model errors      |

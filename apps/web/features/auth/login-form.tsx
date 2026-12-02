@@ -27,6 +27,9 @@ export function LoginForm({ next, reason }: { next: string; reason?: keyof typeo
   const [unverified, setUnverified] = useState(false);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent">("idle");
   const [submitting, setSubmitting] = useState(false);
+  // Phase 20: second step when the account has two-step sign-in on (no session exists yet).
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,7 +49,30 @@ export function LoginForm({ next, reason }: { next: string; reason?: keyof typeo
       router.refresh();
     } catch (err) {
       setPassword("");
+      if (err instanceof ApiError && err.code === "mfa_required") {
+        const details = err.details as { challenge?: string } | undefined;
+        setChallenge(details?.challenge ?? null);
+        setSubmitting(false);
+        return;
+      }
       if (err instanceof ApiError && err.code === "email_not_verified") setUnverified(true);
+      setFormError(describeError(err));
+      setSubmitting(false);
+    }
+  }
+
+  async function onVerify(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (submitting || !challenge) return;
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      await api.mfa.verify(challenge, code.trim());
+      router.replace(next);
+      router.refresh();
+    } catch (err) {
+      setCode("");
+      if (err instanceof ApiError && err.code === "mfa_challenge_expired") setChallenge(null);
       setFormError(describeError(err));
       setSubmitting(false);
     }
@@ -64,6 +90,42 @@ export function LoginForm({ next, reason }: { next: string; reason?: keyof typeo
   }
 
   const banner = reason ? REASON_TEXT[reason] : null;
+  if (challenge)
+    return (
+      <AuthCard
+        title="Two-step verification"
+        description="Enter the 6-digit code from your authenticator app, or one of your recovery codes."
+      >
+        <form onSubmit={onVerify} noValidate className="flex flex-col gap-4" aria-busy={submitting}>
+          {formError ? <FormAlert tone="error">{formError}</FormAlert> : null}
+          <Input
+            label="Authentication code"
+            name="code"
+            autoComplete="one-time-code"
+            inputMode="text"
+            autoFocus
+            required
+            maxLength={20}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            hint="Each code works once. Recovery codes look like a1b2c3-d4e5f6."
+          />
+          <Button type="submit" size="lg" loading={submitting} disabled={code.trim().length < 6}>
+            Verify and sign in
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setChallenge(null);
+              setFormError(null);
+            }}
+          >
+            Back to sign in
+          </Button>
+        </form>
+      </AuthCard>
+    );
   return (
     <AuthCard
       title="Sign in"

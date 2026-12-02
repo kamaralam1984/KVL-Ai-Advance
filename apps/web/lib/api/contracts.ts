@@ -3406,3 +3406,184 @@ export const billAdminTenantSchema = z.object({
   profile: billProfileSchema,
 });
 export type BillAdminTenant = z.infer<typeof billAdminTenantSchema>;
+
+// ---------------------------------------------------------------- Phase 20 security & ops (ADR-2001)
+export const mfaStatusSchema = z.object({
+  enabled: z.boolean(),
+  enabled_at: z.string().nullable(),
+  pending_enrollment: z.boolean(),
+  recovery_codes_left: z.number(),
+  session_verified: z.boolean(),
+  available: z.boolean(),
+  required_for_platform: z.boolean(),
+});
+export type MfaStatus = z.infer<typeof mfaStatusSchema>;
+export const opsCheckSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  status: z.enum(["passed", "failed", "needs_review", "not_tested", "risk_accepted"]),
+  detail: z.string(),
+  owner: z.string(),
+  checked_at: z.string(),
+});
+export type OpsCheck = z.infer<typeof opsCheckSchema>;
+export const opsHealthSchema = z.object({
+  overall: z.string(),
+  checks: z.array(opsCheckSchema),
+  metrics: z.record(z.string(), z.number()),
+  mfa: z.object({ platform_users: z.number(), with_mfa: z.number() }),
+  checked_at: z.string(),
+});
+export type OpsHealth = z.infer<typeof opsHealthSchema>;
+export const opsFindingSchema = z.object({
+  id: z.string(),
+  key: z.string().nullable(),
+  title: z.string(),
+  area: z.string(),
+  severity: z.string(),
+  status: z.string(),
+  description: z.string(),
+  mitigation: z.string().nullable(),
+  evidence: z.string().nullable(),
+  owner: z.string().nullable(),
+  due_date: z.string().nullable(),
+  acceptance_reason: z.string().nullable(),
+  acceptance_expires_at: z.string().nullable(),
+  updated_at: z.string().nullable(),
+});
+export type OpsFinding = z.infer<typeof opsFindingSchema>;
+export const opsIncidentSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  severity: z.string(),
+  status: z.string(),
+  category: z.string(),
+  commander: z.string().nullable(),
+  detected_at: z.string().nullable(),
+  resolved_at: z.string().nullable(),
+  summary: z.string(),
+  timeline: z.array(z.object({ at: z.string(), note: z.string(), by: z.string() })),
+  postmortem: z.string().nullable(),
+});
+export type OpsIncident = z.infer<typeof opsIncidentSchema>;
+export const opsBackupsSchema = z.object({
+  runs: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      status: z.string(),
+      started_at: z.string().nullable(),
+      finished_at: z.string().nullable(),
+      size_bytes: z.number().nullable(),
+      sha256: z.string().nullable(),
+      location: z.string().nullable(),
+      encrypted: z.boolean(),
+      error: z.string().nullable(),
+    }),
+  ),
+  restore_tests: z.array(
+    z.object({
+      id: z.string(),
+      backup_run_id: z.string().nullable(),
+      status: z.string(),
+      finished_at: z.string().nullable(),
+      duration_s: z.number(),
+      data_loss_window_s: z.number().nullable(),
+      target: z.string(),
+      checks: z.record(z.string(), z.unknown()),
+      notes: z.string().nullable(),
+    }),
+  ),
+  objectives: z.object({
+    rpo: z.string().nullable(),
+    rto: z.string().nullable(),
+    note: z.string(),
+  }),
+});
+export type OpsBackups = z.infer<typeof opsBackupsSchema>;
+export const opsReleaseSchema = z.object({
+  id: z.string(),
+  version: z.string(),
+  commit_sha: z.string(),
+  environment: z.string(),
+  artifacts: z.record(z.string(), z.unknown()),
+  migration_head: z.string().nullable(),
+  status: z.string(),
+  deployed_at: z.string().nullable(),
+  notes: z.string().nullable(),
+  approvals: z.array(
+    z.object({
+      role: z.string(),
+      decision: z.string(),
+      approver_user_id: z.string().nullable(),
+      note: z.string(),
+      at: z.string().nullable(),
+    }),
+  ),
+  missing_approvals: z.array(z.string()),
+  go: z.boolean(),
+});
+export type OpsRelease = z.infer<typeof opsReleaseSchema>;
+export const opsChecklistSchema = z.object({
+  key: z.string(),
+  section: z.string(),
+  label: z.string(),
+  status: z.string(),
+  evidence: z.string().nullable(),
+  updated_at: z.string().nullable(),
+});
+export type OpsChecklistItem = z.infer<typeof opsChecklistSchema>;
+export const opsAuditSchema = z.object({
+  id: z.string(),
+  event_type: z.string(),
+  outcome: z.string(),
+  user: z.string().nullable(),
+  actor_user_id: z.string().nullable(),
+  ip: z.string().nullable(),
+  request_id: z.string().nullable(),
+  details: z.record(z.string(), z.unknown()),
+  at: z.string(),
+});
+export type OpsAuditEvent = z.infer<typeof opsAuditSchema>;
+export const privacySettingsSchema = z.object({
+  transcript_retention_days: z.number().nullable(),
+  intelligence_retention_days: z.number().nullable(),
+  call_metadata_retention_days: z.number().nullable(),
+  legal_hold: z.boolean(),
+  legal_hold_reason: z.string().nullable(),
+  legal_hold_set_at: z.string().nullable(),
+});
+export type PrivacySettings = z.infer<typeof privacySettingsSchema>;
+export const privacyOverviewSchema = z.object({
+  settings: privacySettingsSchema,
+  recording_retention_days: z.number().nullable(),
+  classification: z.array(z.object({ class: z.string(), examples: z.string(), rules: z.string() })),
+  deletion_jobs: z.array(
+    z.object({
+      id: z.string(),
+      trigger: z.string(),
+      status: z.string(),
+      counts: z.record(z.string(), z.number()),
+      error: z.string().nullable(),
+      created_at: z.string(),
+    }),
+  ),
+});
+export type PrivacyOverview = z.infer<typeof privacyOverviewSchema>;
+export const dataRequestSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  lead_id: z.string(),
+  subject: z.string(),
+  verification: z.string(),
+  reason: z.string().nullable(),
+  status: z.string(),
+  requested_by: z.string().nullable(),
+  decided_by: z.string().nullable(),
+  decided_at: z.string().nullable(),
+  result: z.record(z.string(), z.unknown()),
+  export_available: z.boolean(),
+  export_expires_at: z.string().nullable(),
+  created_at: z.string(),
+});
+export type DataRequest = z.infer<typeof dataRequestSchema>;

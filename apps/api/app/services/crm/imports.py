@@ -615,6 +615,9 @@ def run_job(
                         datetime.now(UTC),
                         "Import opt-out",
                     )
+                from app.services.privacy.service import apply_suppression
+
+                apply_suppression(db, tenant_id, lead)
                 db.add(lead)
                 db.flush()
                 for key, value in r.custom.items():

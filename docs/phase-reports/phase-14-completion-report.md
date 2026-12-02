@@ -14,28 +14,28 @@
 
 ## Subphases
 
-| Subphase | Delivered |
-| --- | --- |
-| 14.1 Architecture and state machine | Migration `0015`: 6 tables with RLS; append-only event log (trigger); `campaigns.execution.*` permissions; run, job and attempt state machines; execution snapshot; idempotent start; one live run per campaign (partial unique index) |
-| 14.2 Queue, reservation, workers | Dialer tick in the shared worker; `kvl_dialer_live_runs()`; per-tenant advisory lock on a dedicated connection; `SKIP LOCKED` reservation with a durable lease; lease recovery; one dispatch per run per tick (tenant fairness) |
-| 14.3 Eligibility and guardrails | Live CRM revalidation before every dispatch (consent granted, DNC, opt-out, phone unchanged, eligibility); contact-local windows within workspace and platform hours, blackout dates and schedule bounds; maximum attempts, cooldown, per-day and campaign daily cap; duplicate active call; sandbox allowlist; campaign, workspace, provider, platform and rate limits; structured codes |
-| 14.4 Provider adapter and dispatch | Capability checks (outbound, media streams, callbacks, hangup) and the environment matched to the mode; `place_system_call` reuses the Phase 6 lifecycle (row persisted before the provider; ambiguous → `unknown`, never re-sent); circuit breaker; signed Phase 6 webhooks |
-| 14.5 Attempt and runtime | Phase 8 voice session issued per call with the pinned agent and voice versions (only the contact's first name is passed); provider-confirmed status mapping; runtime safety hang-ups |
-| 14.6 Retry, disposition, reconciliation | Outcome mapping (provider plus session plus Phase 7 disposition); bounded retry decisions persisted with reasons; provider reconciliation of stale or unknown calls; orphan recovery without double dispatch; late callbacks never reopen jobs |
-| 14.7 Controls and live monitor | Pause (let finish or hang up), resume (revalidated), drain, cancel, campaign emergency stop, workspace emergency stop (admin clear, no auto resume), skip a contact, end a call; console polled every 3 s with an explicit stale state |
-| 14.8 Limits, reporting, observability | Versioned workspace limits with knobs; platform env guardrails; summary counting contacts and attempts separately with definitions; usage meters; waiting reason (logged on change); event log; audit events; structured worker logs |
-| 14.9 QA and documentation | Tests below; ADR, guide, API, test plan and permissions docs |
+| Subphase                                | Delivered                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14.1 Architecture and state machine     | Migration `0015`: 6 tables with RLS; append-only event log (trigger); `campaigns.execution.*` permissions; run, job and attempt state machines; execution snapshot; idempotent start; one live run per campaign (partial unique index)                                                                                                                                                    |
+| 14.2 Queue, reservation, workers        | Dialer tick in the shared worker; `kvl_dialer_live_runs()`; per-tenant advisory lock on a dedicated connection; `SKIP LOCKED` reservation with a durable lease; lease recovery; one dispatch per run per tick (tenant fairness)                                                                                                                                                           |
+| 14.3 Eligibility and guardrails         | Live CRM revalidation before every dispatch (consent granted, DNC, opt-out, phone unchanged, eligibility); contact-local windows within workspace and platform hours, blackout dates and schedule bounds; maximum attempts, cooldown, per-day and campaign daily cap; duplicate active call; sandbox allowlist; campaign, workspace, provider, platform and rate limits; structured codes |
+| 14.4 Provider adapter and dispatch      | Capability checks (outbound, media streams, callbacks, hangup) and the environment matched to the mode; `place_system_call` reuses the Phase 6 lifecycle (row persisted before the provider; ambiguous → `unknown`, never re-sent); circuit breaker; signed Phase 6 webhooks                                                                                                              |
+| 14.5 Attempt and runtime                | Phase 8 voice session issued per call with the pinned agent and voice versions (only the contact's first name is passed); provider-confirmed status mapping; runtime safety hang-ups                                                                                                                                                                                                      |
+| 14.6 Retry, disposition, reconciliation | Outcome mapping (provider plus session plus Phase 7 disposition); bounded retry decisions persisted with reasons; provider reconciliation of stale or unknown calls; orphan recovery without double dispatch; late callbacks never reopen jobs                                                                                                                                            |
+| 14.7 Controls and live monitor          | Pause (let finish or hang up), resume (revalidated), drain, cancel, campaign emergency stop, workspace emergency stop (admin clear, no auto resume), skip a contact, end a call; console polled every 3 s with an explicit stale state                                                                                                                                                    |
+| 14.8 Limits, reporting, observability   | Versioned workspace limits with knobs; platform env guardrails; summary counting contacts and attempts separately with definitions; usage meters; waiting reason (logged on change); event log; audit events; structured worker logs                                                                                                                                                      |
+| 14.9 QA and documentation               | Tests below; ADR, guide, API, test plan and permissions docs                                                                                                                                                                                                                                                                                                                              |
 
 ## Test results (2026-12-01, local)
 
-| Suite | Result |
-| --- | --- |
-| API `pytest` (PostgreSQL, RLS, migrations up/down/up to `0015`) | **423 passed**, 0 failed (final full run, after all fixes) |
-| Phase 14 API tests | 6/6: 4 policy unit tests plus 2 end-to-end flows against emulated Twilio with signed callbacks |
-| API `ruff check .`, `ruff format --check .`, `mypy` | Clean |
-| Web `vitest` | **168 passed** (18 files) |
-| Web `tsc --noEmit`, `eslint` | Clean |
-| E2E (Playwright, desktop/tablet/mobile + axe) | Full run: **65 passed**, 16 skipped (by design), **1 failed**: the Phase 10 Voice Lab pitch test on mobile, the same load-sensitive fake-mic test seen in Phase 13. After the final rebuild, execution, campaigns and Voice Lab specs: **13/13 passed** on all three viewports |
+| Suite                                                           | Result                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API `pytest` (PostgreSQL, RLS, migrations up/down/up to `0015`) | **423 passed**, 0 failed (final full run, after all fixes)                                                                                                                                                                                                                     |
+| Phase 14 API tests                                              | 6/6: 4 policy unit tests plus 2 end-to-end flows against emulated Twilio with signed callbacks                                                                                                                                                                                 |
+| API `ruff check .`, `ruff format --check .`, `mypy`             | Clean                                                                                                                                                                                                                                                                          |
+| Web `vitest`                                                    | **168 passed** (18 files)                                                                                                                                                                                                                                                      |
+| Web `tsc --noEmit`, `eslint`                                    | Clean                                                                                                                                                                                                                                                                          |
+| E2E (Playwright, desktop/tablet/mobile + axe)                   | Full run: **65 passed**, 16 skipped (by design), **1 failed**: the Phase 10 Voice Lab pitch test on mobile, the same load-sensitive fake-mic test seen in Phase 13. After the final rebuild, execution, campaigns and Voice Lab specs: **13/13 passed** on all three viewports |
 
 ## Issues found and fixed
 
@@ -62,12 +62,12 @@
 
 ## Sign-off
 
-| Item | Status |
-| --- | --- |
-| Security review | Pending (owner) |
-| Tenant isolation review | Automated tests pass; owner review pending |
-| Consent and suppression review | Automated tests pass; owner review pending |
-| Reliability review | Emulated provider only; pending a real sandbox |
-| QA review | Pending (owner) |
-| Product sign-off | Pending (owner) |
-| Approved to proceed to Phase 15 | Pending (owner) |
+| Item                            | Status                                         |
+| ------------------------------- | ---------------------------------------------- |
+| Security review                 | Pending (owner)                                |
+| Tenant isolation review         | Automated tests pass; owner review pending     |
+| Consent and suppression review  | Automated tests pass; owner review pending     |
+| Reliability review              | Emulated provider only; pending a real sandbox |
+| QA review                       | Pending (owner)                                |
+| Product sign-off                | Pending (owner)                                |
+| Approved to proceed to Phase 15 | Pending (owner)                                |

@@ -231,7 +231,7 @@ def _usage_rows(
         used = totals.get(key, 0.0)
         included = float(m.get("included") or 0) if m else None
         policy = m.get("policy") if m else "not_billed"
-        over = max(0.0, used - included) if m and policy == "overage" else 0.0
+        over = max(0.0, used - (included or 0.0)) if m and policy == "overage" else 0.0
         price = int(m.get("unit_price_minor") or 0) if m else 0
         rows.append({"meter": key, "label": meta["label"], "unit": meta["unit"], "definition": meta["definition"], "used": used,
                      "included": included, "remaining": max(0.0, included - used) if included is not None else None,
@@ -260,7 +260,7 @@ def overview(ctx: TenantContext) -> dict[str, Any]:
                    "effective_at": sub.current_period_end.isoformat() if sub.pending_effective == "period_end" else None}  # fmt: skip
     open_invoices = list(db.scalars(select(BillingInvoice).where(BillingInvoice.tenant_id == ctx.tenant_id, BillingInvoice.status.in_(OPEN))
                                     .order_by(BillingInvoice.due_at)))  # fmt: skip
-    addons = [{"code": a.code, "name": a.name, "quantity": sa.quantity, "price_minor": a.price_minor, "grants": a.grants}
+    addons: list[dict[str, Any]] = [{"code": a.code, "name": a.name, "quantity": sa.quantity, "price_minor": a.price_minor, "grants": a.grants}
               for sa, a in db.execute(select(BillingSubscriptionAddon, BillingAddon).join(BillingAddon, BillingAddon.id == BillingSubscriptionAddon.addon_id)
                                       .where(BillingSubscriptionAddon.tenant_id == ctx.tenant_id, BillingSubscriptionAddon.active)).all()]  # fmt: skip
     overage_minor = sum(r["overage_minor"] for r in usage)
@@ -277,7 +277,7 @@ def overview(ctx: TenantContext) -> dict[str, Any]:
                          "provider": sub.provider, "version": sub.version},
         "plan": _version_out(plan, ver), "pending_change": pending, "entitlements": ents, "usage": usage,
         "usage_as_of": now().isoformat(), "projected_overage_minor": overage_minor,
-        "next_invoice_estimate_minor": (ver.base_price_minor + sum(a["price_minor"] * a["quantity"] for a in addons) + overage_minor)
+        "next_invoice_estimate_minor": (ver.base_price_minor + sum(int(a["price_minor"]) * int(a["quantity"]) for a in addons) + overage_minor)
                                        if sub.status not in ("trialing", "cancelled", "expired") and not sub.cancel_at_period_end else overage_minor,
         "addons": addons, "open_invoices": [_invoice_out(i) for i in open_invoices], "recovery": recovery,
         "profile": _profile_out(c), "providers": providers.status(),

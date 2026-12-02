@@ -11,11 +11,11 @@ Also in this phase: the **gold machine-panel switch kit** (lever toggle, rocker,
 
 ## Tests (2026-12-02)
 
-| Suite | Result |
-| --- | --- |
-| API pytest | **457 passed** (6 Phase 17 tests) |
-| Web vitest | 192 passed (incl. builder and switches) |
-| E2E | full run 84 passed / 16 skipped / 3 failed (one selector in the new spec, all viewports) → fixed; workflows spec **4/4** |
+| Suite      | Result                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| API pytest | **457 passed** (6 Phase 17 tests)                                                                                        |
+| Web vitest | 192 passed (incl. builder and switches)                                                                                  |
+| E2E        | full run 84 passed / 16 skipped / 3 failed (one selector in the new spec, all viewports) → fixed; workflows spec **4/4** |
 
 ## Issues found and fixed
 

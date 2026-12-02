@@ -151,6 +151,13 @@ def require_permission(permission: str, *, write: bool = False) -> Callable[...,
                 extra={"permission": permission, "user_id": str(principal.user.id)},
             )
             raise ForbiddenError("You do not have permission to perform this action.")
+        # Phase 20 (ADR-2001): every platform permission needs an MFA-verified session.
+        if get_settings().mfa_required_for_platform and principal.session.mfa_verified_at is None:
+            raise ForbiddenError(
+                "Platform tools need two-step verification. Verify your authenticator code in "
+                "Account security first.",
+                code="mfa_required_for_platform",
+            )
         return principal
 
     return dependency

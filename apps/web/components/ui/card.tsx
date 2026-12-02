@@ -64,7 +64,7 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-md)] border border-panel-border bg-panel-surface p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.85),0_1px_2px_rgba(0,0,0,.18)]",
+        "rounded-[var(--radius-md)] border border-panel-border bg-panel-surface p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.07),0_1px_3px_rgba(0,0,0,.5)]",
         className,
       )}
       {...rest}

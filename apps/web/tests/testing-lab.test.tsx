@@ -113,54 +113,48 @@ const SESSION: TestSession = {
 
 function mockLab(over: Record<string, unknown> = {}) {
   const fake = {
-    overview: vi
-      .fn()
-      .mockResolvedValue({
-        window_days: 7,
-        sessions: { completed: 2 },
-        evaluations: { passed: 1, failed: 1 },
-        critical_failures: 1,
-        sessions_today: 2,
-        daily_limit: 200,
-        recent_sessions: [],
-        recent_runs: [],
-        capabilities: CAPS,
-      }),
-    agents: vi
-      .fn()
-      .mockResolvedValue([
-        {
-          id: "a1",
-          name: "Lab agent",
-          status: "published",
-          draft_revision: 3,
-          published_version_id: "v1",
-          voice_bound: false,
-          kb_collections: 1,
-          versions: [
-            { id: "v1", version_number: 1, published_at: "2026-12-01T08:00:00Z", current: true },
-          ],
-        },
-      ]),
+    overview: vi.fn().mockResolvedValue({
+      window_days: 7,
+      sessions: { completed: 2 },
+      evaluations: { passed: 1, failed: 1 },
+      critical_failures: 1,
+      sessions_today: 2,
+      daily_limit: 200,
+      recent_sessions: [],
+      recent_runs: [],
+      capabilities: CAPS,
+    }),
+    agents: vi.fn().mockResolvedValue([
+      {
+        id: "a1",
+        name: "Lab agent",
+        status: "published",
+        draft_revision: 3,
+        published_version_id: "v1",
+        voice_bound: false,
+        kb_collections: 1,
+        versions: [
+          { id: "v1", version_number: 1, published_at: "2026-12-01T08:00:00Z", current: true },
+        ],
+      },
+    ]),
     scenarios: vi.fn().mockResolvedValue([]),
     createSession: vi.fn().mockResolvedValue(SESSION),
     session: vi.fn().mockResolvedValue(SESSION),
-    turn: vi
-      .fn()
-      .mockResolvedValue({
-        ...SESSION,
-        turns: [
-          ...SESSION.turns,
-          {
-            index: 2,
-            speaker: "system",
-            kind: "llm_unavailable",
-            content: "The model is not configured.",
-            meta: {},
-            at: "x",
-          },
-        ],
-      }),
+    turn: vi.fn().mockResolvedValue({
+      ...SESSION,
+      turns: [
+        ...SESSION.turns,
+        {
+          index: 2,
+          speaker: "system",
+          kind: "llm_unavailable",
+          content: "The model is not configured.",
+          meta: {},
+          at: "x",
+        },
+      ],
+    }),
     events: vi.fn().mockResolvedValue([]),
     retrieval: vi.fn().mockResolvedValue([]),
     annotations: vi.fn().mockResolvedValue([]),

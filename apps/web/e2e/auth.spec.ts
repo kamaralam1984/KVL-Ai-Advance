@@ -62,9 +62,13 @@ test.describe("authentication journey", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Account security" })).toBeVisible();
     await expect(page.getByText("This device")).toBeVisible();
     await expect(page.getByText("Sign-in").first()).toBeVisible();
+    // Phase 20: two-step sign-in is real. Without MFA_ENCRYPTION_KEYS the panel says so honestly.
+    await expect(page.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Set up two-factor authentication" }),
-    ).toBeDisabled();
+      page
+        .getByText(/Two-step sign-in is not configured on this server/)
+        .or(page.getByRole("button", { name: "Set up two-step sign-in" })),
+    ).toBeVisible();
     // Security events need a privileged role; a new viewer is denied server-side.
     await page.goto("/security/events");
     await expect(

@@ -96,15 +96,13 @@ def test_kpis_match_source_records_and_never_invent_call_data(
         assert _kpi(week, "workspace_activity")["value"] == 5
 
         # Call KPIs are real counts from telephony_calls (none placed here → 0, not invented).
-        for key in ("calls_initiated", "calls_connected"):
+        for key in ("calls_initiated", "calls_connected", "leads_interested"):
             assert _kpi(body, key)["status"] == "ok" and _kpi(body, key)["value"] == 0
-        for key in (
-            "leads_interested",
-            "appointments_booked",
-            "call_cost",
-        ):
+        for key in ("appointments_booked", "call_cost"):
             k = _kpi(body, key)
-            assert k["status"] == "unavailable" and k["value"] is None and k["available_in_phase"]
+            # Not tracked by any module yet: unavailable with the reason, no fake phase promise.
+            assert k["status"] == "unavailable" and k["value"] is None
+            assert k["available_in_phase"] is None and k["definition"].startswith("Not tracked yet")
         assert all(k["definition"] and k["source"] for k in body["kpis"])
 
         # Restricted metrics for roles without the underlying permission.

@@ -8,11 +8,11 @@ Migration `0022` (saved reports, schedules, exports, data-quality issues; RLS; 6
 
 ## Tests (2026-12-02)
 
-| Suite | Result |
-| --- | --- |
-| API pytest | **459 passed**, 0 failed (2 Phase 18 tests) |
-| Web vitest | 193 passed |
-| E2E | analytics + smoke **22/22** (desktop/tablet/mobile + axe) |
+| Suite      | Result                                                    |
+| ---------- | --------------------------------------------------------- |
+| API pytest | **459 passed**, 0 failed (2 Phase 18 tests)               |
+| Web vitest | 193 passed                                                |
+| E2E        | analytics + smoke **22/22** (desktop/tablet/mobile + axe) |
 
 ## Issues found and fixed
 

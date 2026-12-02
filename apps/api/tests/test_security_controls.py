@@ -71,6 +71,7 @@ def test_production_requires_secure_auth_configuration(
         "email_backend": "smtp",
         "smtp_security": "starttls",
         "telephony_encryption_keys": "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA=",
+        "mfa_encryption_keys": "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA=",
         "public_api_base_url": "https://api.example.com",
     }
     Settings(**base)  # type: ignore[arg-type]  # valid baseline
@@ -180,3 +181,28 @@ def test_logs_never_contain_passwords_tokens_or_links(
     assert "logs@example.com" not in output  # emails are not logged
     events = [json.loads(line) for line in output.splitlines() if '"security_event"' in line]
     assert {e["event_type"] for e in events} >= {"registration", "login", "password_reset_complete"}
+
+
+def test_production_requires_mfa_key_and_platform_mfa() -> None:
+    base: dict[str, object] = {
+        "app_env": "production",
+        "database_url": "postgresql://u:p@db/x",
+        "cors_origins": ["https://app.example.com"],
+        "session_cookie_secure": True,
+        "web_base_url": "https://app.example.com",
+        "smtp_security": "starttls",
+        "telephony_encryption_keys": "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA=",
+        "public_api_base_url": "https://api.example.com",
+    }
+    with pytest.raises(ValidationError, match="MFA_ENCRYPTION_KEYS"):
+        Settings(**base)  # type: ignore[arg-type]
+    ok = Settings(**{**base, "mfa_encryption_keys": "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA="})  # type: ignore[arg-type]
+    assert ok.mfa_required_for_platform is True  # on by default in production
+    with pytest.raises(ValidationError, match="PLATFORM_MFA_REQUIRED"):
+        Settings(
+            **{
+                **base,
+                "mfa_encryption_keys": "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA=",
+                "platform_mfa_required": False,
+            }
+        )  # type: ignore[arg-type]

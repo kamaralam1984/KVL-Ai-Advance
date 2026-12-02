@@ -39,3 +39,4 @@ apps/web/e2e/.auth/
 
 # Phase 9 knowledge-base files in local (non-Docker) runs
 apps/api/var/
+var/

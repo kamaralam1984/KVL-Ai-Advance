@@ -5,6 +5,17 @@ import {
   anDashboardSchema,
   anDqSchema,
   billAdminOverviewSchema,
+  dataRequestSchema,
+  mfaStatusSchema,
+  opsAuditSchema,
+  opsBackupsSchema,
+  opsChecklistSchema,
+  opsFindingSchema,
+  opsHealthSchema,
+  opsIncidentSchema,
+  opsReleaseSchema,
+  privacyOverviewSchema,
+  privacySettingsSchema,
   billAdminTenantSchema,
   billInvoiceDetailSchema,
   billInvoiceSchema,
@@ -347,6 +358,26 @@ export function createApiClient({
     resendVerification: (email: string) =>
       post("/auth/resend-verification", acceptedSchema, { email }),
     login: (b: { email: string; password: string }) => post("/auth/login", meSchema, b),
+    // ---- two-step sign-in (Phase 20) ----
+    mfa: {
+      status: (o?: RequestOptions) => get("/auth/mfa", mfaStatusSchema, o),
+      enroll: () =>
+        post("/auth/mfa/enroll", z.object({ secret: z.string(), otpauth_uri: z.string() })),
+      confirm: (code: string) =>
+        post(
+          "/auth/mfa/enroll/confirm",
+          z.object({ recovery_codes: z.array(z.string()), status: mfaStatusSchema }),
+          { code },
+        ),
+      disable: (code: string) => post("/auth/mfa/disable", mfaStatusSchema, { code }),
+      recoveryCodes: (code: string) =>
+        post("/auth/mfa/recovery-codes", z.object({ recovery_codes: z.array(z.string()) }), {
+          code,
+        }),
+      stepUp: (code: string) => post("/auth/mfa/step-up", mfaStatusSchema, { code }),
+      verify: (challenge: string, code: string) =>
+        post("/auth/mfa/verify", meSchema, { challenge, code }),
+    },
     logout: () => post("/auth/logout", noContent),
     me: (o?: RequestOptions) => get("/auth/me", meSchema, o),
     requestPasswordReset: (email: string) =>
@@ -1048,6 +1079,60 @@ export function createApiClient({
           get(`${base}/invoices/${t(id)}`, billInvoiceDetailSchema, o),
         checkout: (id: string) =>
           post(`${base}/invoices/${t(id)}/checkout`, z.object({ url: z.string() })),
+      };
+    },
+    ops: () => {
+      const base = "/platform/ops";
+      const any = z.record(z.string(), z.unknown());
+      return {
+        health: (o?: RequestOptions) => get(`${base}/health`, opsHealthSchema, o),
+        findings: (o?: RequestOptions) => get(`${base}/findings`, z.array(opsFindingSchema), o),
+        createFinding: (b: Record<string, unknown>) =>
+          post(`${base}/findings`, opsFindingSchema, b),
+        updateFinding: (id: string, b: Record<string, unknown>) =>
+          request("PATCH", `${base}/findings/${t(id)}`, opsFindingSchema, { body: b }),
+        incidents: (o?: RequestOptions) => get(`${base}/incidents`, z.array(opsIncidentSchema), o),
+        createIncident: (b: Record<string, unknown>) =>
+          post(`${base}/incidents`, opsIncidentSchema, b),
+        updateIncident: (id: string, b: Record<string, unknown>) =>
+          request("PATCH", `${base}/incidents/${t(id)}`, opsIncidentSchema, { body: b }),
+        backups: (o?: RequestOptions) => get(`${base}/backups`, opsBackupsSchema, o),
+        releases: (o?: RequestOptions) => get(`${base}/releases`, z.array(opsReleaseSchema), o),
+        createRelease: (b: Record<string, unknown>) =>
+          post(`${base}/releases`, opsReleaseSchema, b),
+        releaseStatus: (id: string, status: string) =>
+          post(`${base}/releases/${t(id)}/status`, opsReleaseSchema, { status }),
+        approve: (id: string, b: Record<string, unknown>) =>
+          post(`${base}/releases/${t(id)}/approve`, opsReleaseSchema, b),
+        checklist: (o?: RequestOptions) => get(`${base}/checklist`, z.array(opsChecklistSchema), o),
+        updateChecklist: (key: string, status: string, evidence: string | null) =>
+          request("PUT", `${base}/checklist/${t(key)}`, any, { body: { status, evidence } }),
+        audit: (q: string, o?: RequestOptions) =>
+          get(`${base}/audit${q}`, z.array(opsAuditSchema), o),
+        revokeTenantSessions: (tenantId: string, reason: string) =>
+          post(
+            `${base}/tenants/${t(tenantId)}/revoke-sessions`,
+            z.object({ revoked: z.number() }),
+            {
+              reason,
+            },
+          ),
+      };
+    },
+    privacy: (tenantId: string) => {
+      const base = `/tenants/${t(tenantId)}/privacy`;
+      return {
+        overview: (o?: RequestOptions) => get(base, privacyOverviewSchema, o),
+        settings: (b: Record<string, unknown>) =>
+          request("PATCH", `${base}/settings`, privacySettingsSchema, { body: b }),
+        requests: (o?: RequestOptions) => get(`${base}/requests`, z.array(dataRequestSchema), o),
+        createRequest: (b: Record<string, unknown>) =>
+          post(`${base}/requests`, dataRequestSchema, b),
+        decide: (id: string, approve: boolean) =>
+          post(`${base}/requests/${t(id)}/decision`, dataRequestSchema, { approve }),
+        exportUrl: (id: string) => `${base}/requests/${t(id)}/export`,
+        downloadExport: (id: string) =>
+          request<Response>("GET", `${base}/requests/${t(id)}/export`, z.any(), { raw: true }),
       };
     },
     platformBilling: () => {

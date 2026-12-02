@@ -83,6 +83,8 @@ class UserSession(UUIDPrimaryKeyMixin, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoke_reason: Mapped[str | None] = mapped_column(String(32))
+    # Phase 20: set when the second factor was verified for this session (platform tools need it).
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip_address: Mapped[str | None] = mapped_column(String(45))
     user_agent: Mapped[str | None] = mapped_column(String(256))
     # Server-side active workspace (ADR-302). Re-validated on every request.
@@ -372,6 +374,7 @@ from app.db.models_dialer import *  # noqa: E402,F403  (register Phase 7 tables 
 from app.db.models_execution import *  # noqa: E402,F403  (register Phase 14 tables on the metadata)
 from app.db.models_intelligence import *  # noqa: E402,F403  (register Phase 16 tables on the metadata)
 from app.db.models_kb import *  # noqa: E402,F403  (register Phase 9 tables on the metadata)
+from app.db.models_ops import *  # noqa: E402,F403  (register Phase 20 tables on the metadata)
 from app.db.models_telephony import *  # noqa: E402,F403  (register Phase 6 tables on the metadata)
 from app.db.models_testing import *  # noqa: E402,F403  (register Phase 12 tables on the metadata)
 from app.db.models_voice import *  # noqa: E402,F403  (register Phase 8 tables on the metadata)

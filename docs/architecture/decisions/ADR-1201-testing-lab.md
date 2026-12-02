@@ -27,7 +27,7 @@ Agents (Phase 10) use knowledge (Phase 9) and voices (Phase 11), and run on the 
    - Without `ANTHROPIC_API_KEY`, the model step is recorded as `llm.unavailable` and no reply is invented.
 2. **Immutable snapshots.**
    - A session stores a `configuration_snapshot` with:
-     - the agent version, or a *frozen draft snapshot* (needs `agents.manage`);
+     - the agent version, or a _frozen draft snapshot_ (needs `agents.manage`);
      - compiled instructions and the policy;
      - the knowledge scope, intersected with what the tester can see (active collections only);
      - the pinned voice profile version (Phase 11), model and limits;

@@ -54,6 +54,7 @@ def test_docs_disabled_outside_dev_and_test() -> None:
         web_base_url="https://app.example",
         smtp_security="starttls",
         telephony_encryption_keys="dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA=",
+        mfa_encryption_keys="dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA=",
         public_api_base_url="https://api.example.com",
         _env_file=None,  # type: ignore[arg-type,call-arg]
     )

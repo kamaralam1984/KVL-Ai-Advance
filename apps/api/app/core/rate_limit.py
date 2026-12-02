@@ -113,6 +113,9 @@ RULES: Final[dict[str, RateLimitRule]] = {
         # Phase 19 — billing (plan changes / checkout per workspace; provider webhooks per IP)
         _rule("billing_change_tenant", 30, 60 * 60),
         _rule("billing_webhook_ip", 600, 60),
+        # Phase 20 — second-factor attempts (challenges are also capped at 5 tries each)
+        _rule("mfa_verify_ip", 30, 15 * 60),
+        _rule("mfa_user", 20, 15 * 60),
     )
 }
 

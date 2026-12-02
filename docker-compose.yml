@@ -68,6 +68,9 @@ services:
       # Phase 9 knowledge base (ADR-901). Without a Voyage key, search is keyword-only.
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       # Phase 19 billing (ADR-1901): Stripe stays disabled until both are set.
+      # Phase 20 (ADR-2001): MFA secret encryption; platform-tool MFA (forced on in production).
+      MFA_ENCRYPTION_KEYS: ${MFA_ENCRYPTION_KEYS:-}
+      PLATFORM_MFA_REQUIRED: ${PLATFORM_MFA_REQUIRED:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       BILLING_TAX_PERCENT: ${BILLING_TAX_PERCENT:-0}

@@ -12,11 +12,11 @@ UI: `/billing` in the gold machine-panel style — subscription panel (tower lig
 
 ## Tests (2026-12-02)
 
-| Suite | Result |
-| --- | --- |
-| API pytest | **461 passed**, 0 failed (2 new billing tests; 3 older tests adapted to trials/quotas) |
-| Web vitest | 196 passed (3 new billing tests) |
-| E2E | full run 90 passed / 16 skipped / 3 failed (billing axe `definition-list`) → fixed; billing + smoke re-run **22/22** (desktop/tablet/mobile + axe) |
+| Suite      | Result                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API pytest | **461 passed**, 0 failed (2 new billing tests; 3 older tests adapted to trials/quotas)                                                             |
+| Web vitest | 196 passed (3 new billing tests)                                                                                                                   |
+| E2E        | full run 90 passed / 16 skipped / 3 failed (billing axe `definition-list`) → fixed; billing + smoke re-run **22/22** (desktop/tablet/mobile + axe) |
 
 ## Issues found and fixed
 

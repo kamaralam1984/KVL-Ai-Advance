@@ -17,12 +17,12 @@ Record bank/UPI payments (reference + reason), issue credits, approve/reject ref
 
 ## Configuration (`.env`)
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty | Both set ⇒ card checkout enabled. Webhook URL: `POST /api/v1/hooks/billing/stripe` (events: `checkout.session.completed`, `payment_intent.payment_failed`). |
-| `BILLING_TAX_PERCENT` | 0 | e.g. 18 for GST once confirmed. |
-| `BILLING_INVOICE_DUE_DAYS` / `BILLING_GRACE_DAYS` | 7 / 7 | Due date after issue; grace before paid features pause. |
-| `BILLING_CREDIT_APPROVAL_MINOR` | 500000 | Credits above this (₹5,000) need a second staff approval. |
+| Variable                                          | Default | Meaning                                                                                                                                                     |
+| ------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`      | empty   | Both set ⇒ card checkout enabled. Webhook URL: `POST /api/v1/hooks/billing/stripe` (events: `checkout.session.completed`, `payment_intent.payment_failed`). |
+| `BILLING_TAX_PERCENT`                             | 0       | e.g. 18 for GST once confirmed.                                                                                                                             |
+| `BILLING_INVOICE_DUE_DAYS` / `BILLING_GRACE_DAYS` | 7 / 7   | Due date after issue; grace before paid features pause.                                                                                                     |
+| `BILLING_CREDIT_APPROVAL_MINOR`                   | 500000  | Credits above this (₹5,000) need a second staff approval.                                                                                                   |
 
 ## Changing prices
 

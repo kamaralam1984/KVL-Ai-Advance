@@ -13,17 +13,17 @@
 
 ## Subphases
 
-| Subphase | Delivered |
-| --- | --- |
-| 12.1 Architecture | Migration `0013` (13 tables, RLS, immutable scenario versions, claim and purge functions); `testing.*` permissions; overview; navigation |
-| 12.2 Setup & snapshots | Agent and immutable version, or a frozen draft snapshot (needs `agents.manage`); configuration preview; safety confirmation; immutable session snapshot (instructions, policy, knowledge scope, voice version, model, scenario version) |
-| 12.3 Scenarios | Persona, objectives, synthetic fixture, scripted turns, expectations with a critical flag; PII-blocking validation; immutable versions; activate, duplicate, archive |
-| 12.4 Text simulation | The same contract as Phase 8 calls: disclosure, opt-out and handoff floors, evidence, `build_request`, model and clamp; manual and scripted turns; stop, reset, delete; numbers masked before storage |
-| 12.5 Voice simulation | Push-to-talk with Deepgram pre-recorded STT; agent turns played in telephone format with the pinned voice; live mic level meter. Streaming partials, endpointing and barge-in are declared not supported here (use a real AI test call) |
-| 12.6 Diagnostics | Event inspector (timed); knowledge inspector (query, strategy, score, snippet, stale flag, latency); measured metrics only; denied tool calls logged |
-| 12.7 Evaluation | Rubric `kvl-det-1`, deterministic and heuristic, with evidence links. Critical failures (disclosure, human claim, opt-out) fail the session regardless of score. Reviewer override with a reason, audited. Annotations |
+| Subphase                 | Delivered                                                                                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12.1 Architecture        | Migration `0013` (13 tables, RLS, immutable scenario versions, claim and purge functions); `testing.*` permissions; overview; navigation                                                                                                 |
+| 12.2 Setup & snapshots   | Agent and immutable version, or a frozen draft snapshot (needs `agents.manage`); configuration preview; safety confirmation; immutable session snapshot (instructions, policy, knowledge scope, voice version, model, scenario version)  |
+| 12.3 Scenarios           | Persona, objectives, synthetic fixture, scripted turns, expectations with a critical flag; PII-blocking validation; immutable versions; activate, duplicate, archive                                                                     |
+| 12.4 Text simulation     | The same contract as Phase 8 calls: disclosure, opt-out and handoff floors, evidence, `build_request`, model and clamp; manual and scripted turns; stop, reset, delete; numbers masked before storage                                    |
+| 12.5 Voice simulation    | Push-to-talk with Deepgram pre-recorded STT; agent turns played in telephone format with the pinned voice; live mic level meter. Streaming partials, endpointing and barge-in are declared not supported here (use a real AI test call)  |
+| 12.6 Diagnostics         | Event inspector (timed); knowledge inspector (query, strategy, score, snippet, stale flag, latency); measured metrics only; denied tool calls logged                                                                                     |
+| 12.7 Evaluation          | Rubric `kvl-det-1`, deterministic and heuristic, with evidence links. Critical failures (disclosure, human claim, opt-out) fail the session regardless of score. Reviewer override with a reason, audited. Annotations                   |
 | 12.8 Suites & comparison | Suites processed by the worker (`SKIP LOCKED` claim, lease, idempotent runs, cancel, visible retries of transient errors); CSV and JSON reports marked SIMULATION; version comparison with comparability warnings and a sample-size note |
-| 12.9 QA | Tests below; retention purge; export switch; docs: [guide](../testing-lab/README.md), [API](../api/testing-lab-endpoints.md), [test plan](../testing/testing-lab-test-plan.md) |
+| 12.9 QA                  | Tests below; retention purge; export switch; docs: [guide](../testing-lab/README.md), [API](../api/testing-lab-endpoints.md), [test plan](../testing/testing-lab-test-plan.md)                                                           |
 
 ## Tests
 

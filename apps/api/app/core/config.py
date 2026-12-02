@@ -93,6 +93,13 @@ class Settings(BaseSettings):
     # Fernet keys (urlsafe base64, 32 bytes). First key encrypts; all keys decrypt
     # (rotation). Kept OUTSIDE the database; required in staging/production.
     telephony_encryption_keys: Annotated[list[SecretStr], NoDecode] = Field(default_factory=list)
+    # Phase 20 (ADR-2001): separate Fernet key(s) for MFA secrets; first key encrypts, all decrypt.
+    mfa_encryption_keys: Annotated[list[SecretStr], NoDecode] = Field(default_factory=list)
+    # Platform tools need an MFA-verified session. Unset = on in staging/production, off in
+    # development/test (so local work and the E2E suite are not blocked); never off in production.
+    platform_mfa_required: bool | None = None
+    # Ops health flags the backup as stale after this many hours.
+    backup_max_age_hours: int = Field(default=26, ge=1, le=24 * 30)
     # Public HTTPS base URL providers call for webhooks (signature checks use it).
     public_api_base_url: str = "http://localhost:8000"
     # Provider API base override — honoured only in development/test (contract tests).
@@ -205,7 +212,13 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_RUNTIME_ROLE must be a plain role name")
         return v
 
-    @field_validator("telephony_encryption_keys", mode="before")
+    @field_validator("platform_mfa_required", mode="before")
+    @classmethod
+    def _blank_bool_is_unset(cls, v: object) -> object:
+        # Compose passes `PLATFORM_MFA_REQUIRED=` when unset: empty means "use the default".
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("telephony_encryption_keys", "mfa_encryption_keys", mode="before")
     @classmethod
     def _split_keys(cls, v: object) -> object:
         if isinstance(v, str):
@@ -255,6 +268,10 @@ class Settings(BaseSettings):
                 raise ValueError("SMTP_SECURITY must be starttls or ssl in staging/production")
             if not self.telephony_encryption_keys:
                 raise ValueError("TELEPHONY_ENCRYPTION_KEYS is required in staging/production")
+            if not self.mfa_encryption_keys:
+                raise ValueError("MFA_ENCRYPTION_KEYS is required in staging/production")
+            if self.platform_mfa_required is False:
+                raise ValueError("PLATFORM_MFA_REQUIRED cannot be false in staging/production")
             if not self.public_api_base_url.startswith("https://"):
                 raise ValueError("PUBLIC_API_BASE_URL must use https in staging/production")
             if self.telephony_twilio_api_base != "https://api.twilio.com":
@@ -266,6 +283,12 @@ class Settings(BaseSettings):
     @property
     def is_production_like(self) -> bool:
         return self.app_env in (Environment.STAGING, Environment.PRODUCTION)
+
+    @property
+    def mfa_required_for_platform(self) -> bool:
+        if self.platform_mfa_required is None:
+            return self.is_production_like
+        return self.platform_mfa_required
 
     @property
     def sqlalchemy_url(self) -> str:

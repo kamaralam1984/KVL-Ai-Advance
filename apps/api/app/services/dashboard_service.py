@@ -98,14 +98,20 @@ class Metric:
     available_in_phase: int | None = None
 
 
-UNAVAILABLE: Final[tuple[tuple[str, str, str, int], ...]] = (
-    ("leads_interested", "Interested", "Calls whose classified outcome is 'interested'.", 16),
-    ("appointments_booked", "Demos booked", "Appointments booked from calls in the period.", 17),
+# Not tracked by any module yet: shown as unavailable with the reason, never estimated.
+UNAVAILABLE: Final[tuple[tuple[str, str, str, int | None], ...]] = (
+    (
+        "appointments_booked",
+        "Demos booked",
+        "Not tracked yet: no module records booked appointments (CRM status 'appointment pending' "
+        "is a plan, not a booking).",
+        None,
+    ),
     (
         "call_cost",
         "Call cost",
-        "Provider-billed cost of calls in the period, in the billing currency.",
-        19,
+        "Not tracked yet: provider call prices are not imported (needs a Twilio price sync).",
+        None,
     ),
 )
 
@@ -187,6 +193,41 @@ def _call_metrics(ctx: TenantContext, period: Period) -> list[Metric]:
     ]
 
 
+def _interested_metric(ctx: TenantContext, period: Period) -> Metric:
+    """Phase 15/20: call-center wrap-ups whose disposition category is 'interested'."""
+    d = "Calls wrapped up by an agent with a disposition in the 'interested' category."
+    src = "callcenter_wrapups"
+    if not ctx.can("telephony.calls.view"):
+        return Metric(
+            "leads_interested",
+            "Interested",
+            "restricted",
+            "Requires permission to view calls.",
+            src,
+        )
+
+    def count(start: datetime, end: datetime) -> int:
+        return _count(
+            ctx.db,
+            text(
+                "SELECT count(*) FROM callcenter_wrapups w JOIN callcenter_disposition_codes c "
+                "ON c.id = w.disposition_code_id AND c.tenant_id = w.tenant_id "
+                "WHERE w.tenant_id = :t AND c.category = 'interested' "
+                "AND w.completed_at >= :s AND w.completed_at < :e"
+            ).bindparams(t=ctx.tenant_id, s=start, e=end),
+        )
+
+    return Metric(
+        "leads_interested",
+        "Interested",
+        "ok",
+        d,
+        src,
+        value=count(period.start, period.end),
+        previous_value=count(period.previous_start, period.previous_end),
+    )
+
+
 def kpis(ctx: TenantContext, period: Period) -> list[Metric]:
     db, tid = ctx.db, ctx.tenant_id
     out: list[Metric] = [
@@ -201,7 +242,7 @@ def kpis(ctx: TenantContext, period: Period) -> list[Metric]:
         )
         for k, label, d, phase in UNAVAILABLE
     ]
-    out[:0] = _call_metrics(ctx, period)
+    out[:0] = [*_call_metrics(ctx, period), _interested_metric(ctx, period)]
 
     def members_joined(start: datetime, end: datetime) -> int:
         return _count(

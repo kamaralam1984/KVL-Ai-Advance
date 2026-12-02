@@ -241,6 +241,10 @@ TENANT_EVENT_TYPES: Final = frozenset(
         "billing.override_set",
         "billing.override_removed",
         "billing.addon_changed",
+        "privacy.settings_changed",
+        "privacy.request_created",
+        "privacy.request_decided",
+        "privacy.export_downloaded",
         "billing.checkout_started",
     }
 )

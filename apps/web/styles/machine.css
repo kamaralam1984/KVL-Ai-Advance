@@ -1,7 +1,7 @@
 /*
  * KVL AI CALL — machine skin (owner request: the whole site should look like a real
  * machine in shining metal). Pure CSS on top of the existing tokens and components:
- *   - working panels   : brushed steel plates with gold trim and corner screws
+ *   - working panels   : polished black-metal plates with gold trim, corner screws and a light sweep
  *   - chrome (shell)   : brushed gunmetal casing
  *   - buttons          : polished gold / steel / enamel keys that press in
  *   - inputs           : sunken wells
@@ -25,41 +25,73 @@
 /* Component layer: Tailwind utilities on the same element still win. */
 @layer components {
   /* ---------------------------------------------------------------- brushed steel */
+  /* Polished black metal: a soft specular highlight over fine brushing. */
   .bg-panel-surface {
     background-image:
       linear-gradient(
-        180deg,
-        rgb(255 255 255 / 0.55),
-        rgb(255 255 255 / 0) 38%,
-        rgb(0 0 0 / 0.035)
+        160deg,
+        rgb(255 255 255 / 0.075) 0%,
+        rgb(255 255 255 / 0) 32%,
+        rgb(255 255 255 / 0.03) 58%,
+        rgb(0 0 0 / 0.25) 100%
       ),
       repeating-linear-gradient(
         90deg,
-        rgb(255 255 255 / 0.4) 0 1px,
-        rgb(0 0 0 / 0.022) 1px 2px,
+        rgb(255 255 255 / 0.022) 0 1px,
+        rgb(0 0 0 / 0.05) 1px 2px,
         transparent 2px 4px
       );
   }
+
   .bg-panel-sunken {
     background-image: repeating-linear-gradient(
       90deg,
-      rgb(255 255 255 / 0.25) 0 1px,
-      rgb(0 0 0 / 0.02) 1px 3px
+      rgb(255 255 255 / 0.015) 0 1px,
+      transparent 1px 3px
     );
-    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.12);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55);
   }
 
   /* Steel plate with gold trim and four screws (Panels, Cards, dialogs, tab bodies). */
   .kvl-plate {
     position: relative;
-    isolation: isolate; /* screws (::before, z-index -1) sit under the content, above the steel */
-    border-color: #a7896a !important;
+    isolation: isolate; /* screws/sheen (z-index -1) sit under the content, above the metal */
+    border-color: #8a6a2a !important;
     box-shadow:
-      0 0 0 1px rgb(243 198 77 / 0.55),
-      inset 0 1px 0 rgb(255 255 255 / 0.85),
-      inset 0 -2px 0 rgb(0 0 0 / 0.06),
-      0 6px 18px rgb(0 0 0 / 0.35);
+      0 0 0 1px rgb(243 198 77 / 0.6),
+      inset 0 1px 0 rgb(255 255 255 / 0.09),
+      inset 0 -2px 0 rgb(0 0 0 / 0.45),
+      0 8px 22px rgb(0 0 0 / 0.55);
   }
+  /* A slow light sweep across the polished plate (off with reduced motion). */
+  .kvl-plate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(
+        100deg,
+        transparent 40%,
+        rgb(255 255 255 / 0.05) 46%,
+        rgb(255 236 180 / 0.08) 50%,
+        rgb(255 255 255 / 0.05) 54%,
+        transparent 60%
+      )
+      0 0 / 300% 100% no-repeat;
+    animation: kvl-plate-sheen 10s ease-in-out infinite;
+  }
+  @keyframes kvl-plate-sheen {
+    0%,
+    60% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
   .kvl-plate::before {
     content: "";
     position: absolute;
@@ -88,8 +120,8 @@
 
   /* Engraved header strip on a plate. */
   .kvl-plate-head {
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.04));
-    text-shadow: 0 1px 0 rgb(255 255 255 / 0.85);
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(0 0 0 / 0.15));
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.7);
     letter-spacing: 0.01em;
   }
 
@@ -142,11 +174,16 @@
     text-shadow: 0 1px 0 rgb(255 244 194 / 0.6);
   }
   .kvl-key-steel {
-    background-color: #e6eaf0;
-    background-image: linear-gradient(180deg, #fbfcfd 0%, #e6eaf0 55%, #d3d9e1 100%);
-    border-color: #98a2b1;
+    background-color: #2c313b;
+    background-image: linear-gradient(180deg, #4a515e 0%, #2c313b 55%, #1d2128 100%);
+    border-color: #5a6271;
     color: var(--color-panel-text);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      inset 0 -2px 0 rgb(0 0 0 / 0.35),
+      0 2px 3px rgb(0 0 0 / 0.5);
   }
+
   .kvl-key-gunmetal {
     background-color: #262b34;
     background-image: linear-gradient(180deg, #343a45 0%, #262b34 60%, #1b1f26 100%);
@@ -172,11 +209,11 @@
 
   /* ---------------------------------------------------------------- wells (inputs) */
   .kvl-well {
-    background-color: #f6f8fa;
-    background-image: linear-gradient(180deg, rgb(0 0 0 / 0.05), transparent 40%);
+    background-color: #0d0f13;
+    background-image: linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent 45%);
     box-shadow:
-      inset 0 2px 3px rgb(0 0 0 / 0.14),
-      0 1px 0 rgb(255 255 255 / 0.8);
+      inset 0 2px 4px rgb(0 0 0 / 0.7),
+      0 1px 0 rgb(255 255 255 / 0.06);
   }
 
   /* ---------------------------------------------------------------- tabs (selector plate) */
@@ -215,10 +252,11 @@
       0 0 18px rgb(243 198 77 / 0.25);
   }
   .kvl-engraved {
-    background-image: linear-gradient(180deg, rgb(0 0 0 / 0.045), rgb(0 0 0 / 0.015));
-    text-shadow: 0 1px 0 rgb(255 255 255 / 0.85);
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(0 0 0 / 0.2));
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.7);
     letter-spacing: 0.04em;
   }
+
   .kvl-tag {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.35),

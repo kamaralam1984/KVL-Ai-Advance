@@ -401,6 +401,55 @@ def login(
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
 
+    from app.services import mfa as mfa_service  # local: avoids import cycle
+
+    if mfa_service.is_enabled(db, user.id):
+        # Phase 20: no session until the second factor is proven (single-use challenge).
+        challenge = mfa_service.create_challenge(db, user, client)
+        record_event(
+            db,
+            "login",
+            "success",
+            user_id=user.id,
+            client=client,
+            details={"stage": "password", "mfa": "pending"},
+        )
+        db.commit()
+        raise MfaRequiredError(
+            "Enter the code from your authenticator app.", details={"challenge": challenge}
+        )
+    return _finish_login(db, user, client, replaced_session, mfa_verified=False)
+
+
+class MfaRequiredError(AppError):
+    status_code = 401
+    code = "mfa_required"
+
+
+def complete_mfa_login(
+    db: Session,
+    limiter: RateLimiter,
+    *,
+    challenge: str,
+    code: str,
+    client: ClientInfo,
+    replaced_session: UserSession | None,
+) -> tuple[User, IssuedSession, Outbox]:
+    from app.services import mfa as mfa_service
+
+    limiter.hit("mfa_verify_ip", client.ip)
+    user, _method = mfa_service.resolve_challenge(db, challenge, code, client)
+    return _finish_login(db, user, client, replaced_session, mfa_verified=True)
+
+
+def _finish_login(
+    db: Session,
+    user: User,
+    client: ClientInfo,
+    replaced_session: UserSession | None,
+    *,
+    mfa_verified: bool,
+) -> tuple[User, IssuedSession, Outbox]:
     outbox = Outbox()
     if _is_new_device(db, user, client):
         outbox.add(
@@ -418,6 +467,8 @@ def login(
     if replaced_session is not None:
         revoke_session(db, replaced_session, "replaced")
     issued = issue_session(db, user, client)
+    if mfa_verified:
+        issued.session.mfa_verified_at = utcnow()
     from app.services.tenant_service import choose_initial_tenant  # local: avoids import cycle
 
     choose_initial_tenant(db, issued.session)
@@ -428,7 +479,11 @@ def login(
         "success",
         user_id=user.id,
         client=client,
-        details={"session_id": str(issued.session.id), "new_device": bool(outbox.items)},
+        details={
+            "session_id": str(issued.session.id),
+            "new_device": bool(outbox.items),
+            "mfa": mfa_verified,
+        },
     )
     db.commit()
     return user, issued, outbox

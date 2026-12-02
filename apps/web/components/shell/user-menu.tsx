@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, ScrollText, ShieldCheck } from "lucide-react";
+import { Activity, ChevronDown, LogOut, ScrollText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -25,6 +25,12 @@ export function AccountLinks({ onNavigate }: { onNavigate?: () => void }) {
         <ShieldCheck size={16} aria-hidden="true" className="text-shell-muted" />
         Account security
       </Link>
+      {can("operations.read") ? (
+        <Link href="/operations" className={item} onClick={onNavigate}>
+          <Activity size={16} aria-hidden="true" className="text-shell-muted" />
+          Security &amp; operations
+        </Link>
+      ) : null}
       {can("security.events.read") ? (
         <Link href="/security/events" className={item} onClick={onNavigate}>
           <ScrollText size={16} aria-hidden="true" className="text-shell-muted" />

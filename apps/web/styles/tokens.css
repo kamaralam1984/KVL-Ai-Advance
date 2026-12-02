@@ -4,8 +4,8 @@
  *
  * Two surface families, mirroring the approved control-center reference:
  *   shell-*  : dark graphite/navy chrome (top bar, sidebar, machine & status rails)
- *   panel-*  : light working surfaces for data-dense module panels
- * Status colours have a "-ink" variant for text on light panels (WCAG AA).
+ *   panel-*  : polished black-metal working surfaces (were light until 2026-12-02)
+ * Status colours have a "-ink" variant for text on the dark metal panels (WCAG AA).
  */
 @theme {
   /* Shell (dark) */
@@ -17,29 +17,29 @@
   --color-shell-muted: #9aa3b2;
 
   /* Panels (light) */
-  --color-panel-bg: #dfe4ea; /* brushed steel */
-  --color-panel-surface: #eef1f5;
-  --color-panel-sunken: #e3e7ed;
-  --color-panel-border: #b9c1cc;
-  --color-panel-text: #0f1b2d;
-  --color-panel-muted: #4a586c; /* ≥4.5:1 on steel and sunken steel */
+  --color-panel-bg: #0f1114; /* polished black metal (owner request 2026-12-02) */
+  --color-panel-surface: #1a1d23;
+  --color-panel-sunken: #111318;
+  --color-panel-border: #3b414d;
+  --color-panel-text: #eceff4;
+  --color-panel-muted: #a6aebb; /* 7.5:1 on panel, 6.6:1 on elevated */
 
   /* Brand / action */
   --color-primary: #2a6fe6; /* white text 4.65:1 (WCAG AA) — Phase 4 a11y fix */
   --color-primary-hover: #1f5fd0;
-  --color-primary-ink: #1a55bb;
+  --color-primary-ink: #8db8ff;
   --color-secondary: #19b4d8;
-  --color-secondary-ink: #075f73;
+  --color-secondary-ink: #5fd4ef;
 
   /* Status */
   --color-success: #2fbf71;
-  --color-success-ink: #0e6a3d; /* ≥4.5:1 on tinted badge (Phase 4 a11y) */
+  --color-success-ink: #5ee39a; /* inks are light: text on dark metal panels (>= 6.6:1) */
   --color-warning: #f0a83a;
-  --color-warning-ink: #7f4a00;
+  --color-warning-ink: #ffc865;
   --color-danger: #e5484d;
-  --color-danger-ink: #a92228;
+  --color-danger-ink: #ff8f8f;
   --color-info: #3aa0ff;
-  --color-info-ink: #145ca5;
+  --color-info-ink: #86c8ff;
   --color-idle: #5c6b80;
   --color-focus: #5aa9ff;
 

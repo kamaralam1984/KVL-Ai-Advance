@@ -19,7 +19,7 @@ The auto dialer executes an **approved** campaign: it calls each eligible contac
    - **parallel:** a bounded number of calls at once;
    - **sandbox:** test numbers only.
 2. Set the concurrency and maximum-duration knobs. Concurrency cannot exceed the workspace and provider limits.
-3. Click **Dry run (no calls)**. It lists every check, and how many contacts are eligible *right now* after a live re-check of consent, do-not-contact and phone. Nothing is dialed.
+3. Click **Dry run (no calls)**. It lists every check, and how many contacts are eligible _right now_ after a live re-check of consent, do-not-contact and phone. Nothing is dialed.
 4. Click **Start…**, review any warnings, and confirm that real calls will be placed.
 5. The console refreshes every 3 seconds and shows **Stale — not live** if refreshing fails.
    - The meters show real concurrency (campaign, workspace, provider) and dispatches in the last minute.
@@ -31,32 +31,32 @@ Consent must be recorded as **granted** (unknown is never consent). The contact 
 
 ## Controls
 
-| Control | What happens |
-| --- | --- |
-| Pause | No new calls. Calls in progress finish (or are hung up, if you choose). |
-| Resume | Re-checks the approval, agent, provider, voice engine and stops first. |
-| Drain | No new calls. Queued contacts expire; the run completes when active calls end. |
-| Cancel run | No new calls. Queued and retry-pending contacts are cancelled; the campaign becomes cancelled. |
-| Emergency stop (campaign) | Pauses immediately and hangs up active calls. Needs a reason. |
+| Control                      | What happens                                                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Pause                        | No new calls. Calls in progress finish (or are hung up, if you choose).                                                       |
+| Resume                       | Re-checks the approval, agent, provider, voice engine and stops first.                                                        |
+| Drain                        | No new calls. Queued contacts expire; the run completes when active calls end.                                                |
+| Cancel run                   | No new calls. Queued and retry-pending contacts are cancelled; the campaign becomes cancelled.                                |
+| Emergency stop (campaign)    | Pauses immediately and hangs up active calls. Needs a reason.                                                                 |
 | Stop all dialing (workspace) | Every live run is paused and active calls are hung up. Only an admin can clear it, and each run must then be resumed by hand. |
-| End call / Skip | End one call in progress, or remove one queued contact. |
+| End call / Skip              | End one call in progress, or remove one queued contact.                                                                       |
 
 ## Outcomes and retries
 
 - **Outcomes** come from the provider (busy, no answer, failed, invalid number, completed) combined with the AI session (opt-out, asked for a person, technical failure).
-- **Retries** are allowed only for *no answer*, *busy* and *provider failure*, if the campaign lists them as retryable, up to the maximum attempts and after the minimum interval.
+- **Retries** are allowed only for _no answer_, _busy_ and _provider failure_, if the campaign lists them as retryable, up to the maximum attempts and after the minimum interval.
 - **Never retried:** an opt-out (the lead is also flagged do-not-contact), an answered call, a technical failure, a request for a person, an invalid number, or an **unknown** provider state.
 - **Unknown state:** if the provider never confirmed a call, it is reconciled with the provider and never re-sent automatically.
 - **Voicemail** detection is not used. A voicemail counts as answered.
 
 ## Platform settings (`.env`)
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `DIALER_ENABLED` | `true` | `false` blocks all execution |
-| `DIALER_PLATFORM_STOP` | `false` | Platform-wide emergency stop |
-| `DIALER_PLATFORM_MAX_CONCURRENCY` | `20` | Ceiling over every workspace |
-| `DIALER_LEASE_S` | `120` | Job reservation lease |
-| `DIALER_RECONCILE_AFTER_S` | `180` | Ask the provider about calls with no status update |
+| Variable                          | Default | Meaning                                            |
+| --------------------------------- | ------- | -------------------------------------------------- |
+| `DIALER_ENABLED`                  | `true`  | `false` blocks all execution                       |
+| `DIALER_PLATFORM_STOP`            | `false` | Platform-wide emergency stop                       |
+| `DIALER_PLATFORM_MAX_CONCURRENCY` | `20`    | Ceiling over every workspace                       |
+| `DIALER_LEASE_S`                  | `120`   | Job reservation lease                              |
+| `DIALER_RECONCILE_AFTER_S`        | `180`   | Ask the provider about calls with no status update |
 
 The dialer runs inside the existing worker (`python -m app.cli kb-worker`, the `kb-worker` service). If that worker is down, runs show "Worker last checked … ago" and nothing is dialed.

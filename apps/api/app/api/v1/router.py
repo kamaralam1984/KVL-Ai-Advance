@@ -14,6 +14,8 @@ from app.api.v1.endpoints import (
     execution,
     intelligence,
     knowledge,
+    mfa,
+    ops,
     security,
     system,
     telephony,
@@ -53,3 +55,6 @@ api_router.include_router(analytics.router)
 api_router.include_router(billing.router)
 api_router.include_router(billing.platform)
 api_router.include_router(billing.hooks)
+api_router.include_router(mfa.router)
+api_router.include_router(ops.platform)
+api_router.include_router(ops.workspace)

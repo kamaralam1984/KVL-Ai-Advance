@@ -13,7 +13,7 @@
 5. **Download training dataset** gives you a zip (wavs, metadata.csv, consent.json).
 6. **3 · Train & install**:
    1. Download the KVL training notebook.
-   2. On Kaggle (free GPU, about 30 h a week), turn on the GPU and Internet, add the dataset zip, then *Save & Run All*.
+   2. On Kaggle (free GPU, about 30 h a week), turn on the GPU and Internet, add the dataset zip, then _Save & Run All_.
    3. Download `kvl-voice-model-*.zip` and upload it with **Install my voice**.
    4. Press **Create a voice profile with my voice**, then bind that profile to your agent.
 

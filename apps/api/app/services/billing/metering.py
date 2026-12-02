@@ -96,7 +96,7 @@ def reconcile(
                 "unit": METERS[meter]["unit"],
             },
         )
-        written += res.rowcount or 0
+        written += int(getattr(res, "rowcount", 0) or 0)
     return written
 
 

@@ -60,7 +60,8 @@ def _stripe_post(path: str, data: dict[str, str]) -> dict[str, Any]:
             f"The payment provider rejected the request. {msg[:200]}".strip(),
             code="provider_rejected",
         )
-    return r.json()
+    out: dict[str, Any] = r.json()
+    return out
 
 
 def stripe_checkout(*, invoice_id: str, tenant_id: str, number: str, amount_minor: int, currency: str, email: str | None,
@@ -86,9 +87,11 @@ def stripe_checkout(*, invoice_id: str, tenant_id: str, number: str, amount_mino
 
 
 def stripe_refund(payment_intent: str, amount_minor: int) -> str:
-    return _stripe_post(
-        "/refunds", {"payment_intent": payment_intent, "amount": str(amount_minor)}
-    )["id"]
+    return str(
+        _stripe_post("/refunds", {"payment_intent": payment_intent, "amount": str(amount_minor)})[
+            "id"
+        ]
+    )
 
 
 def verify_stripe_signature(

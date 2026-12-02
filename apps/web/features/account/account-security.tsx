@@ -9,6 +9,7 @@ import {
   Dialog,
   EmptyState,
   ErrorState,
+  Input,
   Panel,
   Skeleton,
   TableShell,
@@ -25,7 +26,8 @@ import {
   passwordProblems,
 } from "@/features/auth/schemas";
 import { api } from "@/lib/api/client";
-import type { SecurityEvent, SessionInfo } from "@/lib/api/contracts";
+import { IndicatorLamp, KeySwitch } from "@/components/device/peripherals";
+import type { MfaStatus, SecurityEvent, SessionInfo } from "@/lib/api/contracts";
 import { eventLabel, formatDateTime } from "@/lib/utilities/format";
 
 export function AccountSecurity() {
@@ -185,25 +187,188 @@ function ChangePasswordPanel() {
 }
 
 function MfaPanel() {
+  const { handleAuthError } = useAuth();
+  const [status, setStatus] = useState<MfaStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [armed, setArmed] = useState(false);
+
+  const load = useCallback(() => {
+    api.mfa
+      .status()
+      .then(setStatus)
+      .catch((e: unknown) => {
+        if (!handleAuthError(e)) setError(describeError(e));
+      });
+  }, [handleAuthError]);
+  useEffect(load, [load]);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      setCode("");
+    } catch (e) {
+      if (!handleAuthError(e)) setError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const valid = code.trim().length >= 6;
   return (
     <Panel
-      title="Two-factor authentication"
+      title="Two-step sign-in"
       icon={<ShieldCheck size={16} />}
-      actions={<Badge tone="planned">Not available</Badge>}
+      actions={
+        status ? (
+          <IndicatorLamp
+            color={status.enabled ? "green" : "amber"}
+            on
+            label={status.enabled ? "On" : "Off"}
+            size={10}
+          />
+        ) : null
+      }
     >
-      <p className="text-sm text-panel-muted">
-        Two-factor authentication is not available yet. It is planned as a follow-up to Phase 2
-        (authenticator-app codes with recovery codes). Your account is protected by password, rate
-        limiting and session controls today.
-      </p>
-      <div className="mt-3">
-        <Button
-          variant="secondary"
-          disabledReason="Two-factor authentication has not been built yet"
-        >
-          Set up two-factor authentication
-        </Button>
-      </div>
+      {error ? <FormAlert tone="error">{error}</FormAlert> : null}
+      {!status ? (
+        <Skeleton className="h-20" />
+      ) : !status.available ? (
+        <p className="text-sm text-panel-muted">
+          Two-step sign-in is not configured on this server (MFA_ENCRYPTION_KEYS is unset). Ask the
+          platform operator to set it.
+        </p>
+      ) : codes ? (
+        <div className="flex flex-col gap-3">
+          <FormAlert tone="success">
+            Save these recovery codes somewhere safe. Each works once, and they are shown only now.
+          </FormAlert>
+          <ul className="grid grid-cols-2 gap-1.5 font-mono text-sm" aria-label="Recovery codes">
+            {codes.map((c) => (
+              <li key={c} className="kvl-well rounded px-2 py-1">
+                {c}
+              </li>
+            ))}
+          </ul>
+          <Button variant="secondary" onClick={() => setCodes(null)}>
+            I saved them
+          </Button>
+        </div>
+      ) : status.enabled ? (
+        <div className="flex flex-col gap-3 text-sm">
+          <p>
+            On since {status.enabled_at ? formatDateTime(status.enabled_at) : "—"} ·{" "}
+            {status.recovery_codes_left} recovery codes left.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <IndicatorLamp
+              color={status.session_verified ? "green" : "amber"}
+              on
+              label={status.session_verified ? "This session verified" : "Not verified here"}
+              size={10}
+            />
+            <IndicatorLamp
+              color="blue"
+              on={status.required_for_platform}
+              label="Required for platform tools"
+              size={10}
+            />
+          </div>
+          <Input
+            label="Code from your app (or a recovery code)"
+            autoComplete="one-time-code"
+            maxLength={20}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <div className="flex flex-wrap items-end gap-3">
+            {!status.session_verified ? (
+              <Button
+                disabled={!valid || busy}
+                onClick={() => run(async () => setStatus(await api.mfa.stepUp(code.trim())))}
+              >
+                Verify this session
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={!valid || busy}
+              onClick={() =>
+                run(async () => setCodes((await api.mfa.recoveryCodes(code.trim())).recovery_codes))
+              }
+            >
+              New recovery codes
+            </Button>
+            <KeySwitch label="Arm turn-off" armed={armed} onArmedChange={setArmed} />
+            <Button
+              variant="danger"
+              disabled={!armed || !valid || busy}
+              onClick={() =>
+                run(async () => {
+                  setStatus(await api.mfa.disable(code.trim()));
+                  setArmed(false);
+                })
+              }
+            >
+              Turn off
+            </Button>
+          </div>
+        </div>
+      ) : setup ? (
+        <div className="flex flex-col gap-3 text-sm">
+          <p>
+            In your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…)
+            add an account with this key, then enter the 6-digit code it shows.
+          </p>
+          <p className="kvl-well rounded px-3 py-2 font-mono text-[15px] tracking-[0.18em] break-all">
+            {setup.secret.match(/.{1,4}/g)?.join(" ")}
+          </p>
+          <a className="text-[13px] text-primary-ink underline" href={setup.otpauth_uri}>
+            Open in an authenticator app on this device
+          </a>
+          <Input
+            label="6-digit code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            maxLength={8}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <Button
+            disabled={!valid || busy}
+            onClick={() =>
+              run(async () => {
+                const out = await api.mfa.confirm(code.trim());
+                setCodes(out.recovery_codes);
+                setStatus(out.status);
+                setSetup(null);
+              })
+            }
+          >
+            Turn on two-step sign-in
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 text-sm">
+          <p className="text-panel-muted">
+            Protect your account with a code from an authenticator app at every sign-in.
+            {status.required_for_platform ? " Platform staff must use it." : ""}
+          </p>
+          <div>
+            <Button
+              disabled={busy}
+              onClick={() => run(async () => setSetup(await api.mfa.enroll()))}
+            >
+              Set up two-step sign-in
+            </Button>
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }

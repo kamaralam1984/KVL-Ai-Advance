@@ -808,6 +808,7 @@ def test_production_requires_encryption_keys() -> None:
         "web_base_url": "https://app.example.com",
         "smtp_security": "starttls",
         "public_api_base_url": "https://api.example.com",
+        "mfa_encryption_keys": Fernet.generate_key().decode(),
     }
     with pytest.raises(ValidationError, match="TELEPHONY_ENCRYPTION_KEYS"):
         Settings(**base)  # type: ignore[arg-type]

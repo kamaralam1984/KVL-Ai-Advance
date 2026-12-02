@@ -4,12 +4,12 @@ Open **Voice Studio** in the sidebar (`/voice-studio`). Architecture: [ADR-1101]
 
 ## Sections
 
-| Tab               | What it does                                                                                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Overview          | Measured facts only: catalog size, profiles by status, previews used in the last 24 h, provider key and live-check state, recent changes.                                                                                                  |
+| Tab               | What it does                                                                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview          | Measured facts only: catalog size, profiles by status, previews used in the last 24 h, provider key and live-check state, recent changes.                                                                                     |
 | Voice catalog     | ElevenLabs **premade** voices. Search, filters (language, gender and accent, only where the provider labels them), favorites (per user), and the provider's own sample clip. "Create profile with this voice" starts a draft. |
-| Voice profiles    | Saved profiles with status and live version.                                                                                                                                                                                               |
-| Provider settings | Admins (`voice_studio.settings`): enable or disable the provider for the workspace, choose allowed models and the default model, refresh the catalog. The key is referenced by name (`ELEVENLABS_API_KEY`) and never shown.                 |
+| Voice profiles    | Saved profiles with status and live version.                                                                                                                                                                                  |
+| Provider settings | Admins (`voice_studio.settings`): enable or disable the provider for the workspace, choose allowed models and the default model, refresh the catalog. The key is referenced by name (`ELEVENLABS_API_KEY`) and never shown.   |
 
 ## Profile builder (`/voice-studio/profiles/<id>`)
 
@@ -43,14 +43,14 @@ Open **Voice Studio** in the sidebar (`/voice-studio`). Architecture: [ADR-1101]
 
 ## Configuration (`.env`)
 
-| Setting                          | Default | Meaning                                         |
-| -------------------------------- | ------- | ----------------------------------------------- |
-| `ELEVENLABS_API_KEY`             | (empty) | Server-side only. Empty: no catalog or previews. |
-| `VOICE_PREVIEW_ENABLED`          | `true`  | Turns previews off entirely.                    |
-| `VOICE_PREVIEW_MAX_TEXT_LENGTH`  | `300`   | Characters per preview.                         |
-| `VOICE_PREVIEW_MAX_REQUESTS`     | `100`   | Successful previews per workspace per 24 h.     |
-| `VOICE_CATALOG_CACHE_TTL_S`      | `3600`  | Catalog refresh interval.                       |
-| `VOICE_PROVIDER_ALLOWED_MODELS`  | (all)   | Platform-wide model allow-list (comma list).    |
+| Setting                         | Default | Meaning                                          |
+| ------------------------------- | ------- | ------------------------------------------------ |
+| `ELEVENLABS_API_KEY`            | (empty) | Server-side only. Empty: no catalog or previews. |
+| `VOICE_PREVIEW_ENABLED`         | `true`  | Turns previews off entirely.                     |
+| `VOICE_PREVIEW_MAX_TEXT_LENGTH` | `300`   | Characters per preview.                          |
+| `VOICE_PREVIEW_MAX_REQUESTS`    | `100`   | Successful previews per workspace per 24 h.      |
+| `VOICE_CATALOG_CACHE_TTL_S`     | `3600`  | Catalog refresh interval.                        |
+| `VOICE_PROVIDER_ALLOWED_MODELS` | (all)   | Platform-wide model allow-list (comma list).     |
 
 Two rules from the spec are always on, not toggles:
 

@@ -9,11 +9,11 @@ Migration `0020` (12 tables, RLS, 11 `intelligence.*` permissions); job pipeline
 
 ## Tests (2026-12-02)
 
-| Suite | Result |
-| --- | --- |
-| API pytest | **451 passed** (8 Phase 16 tests: redaction, keyword rules, scorecard math, AI validation + injection containment, end-to-end pipeline/review/feedback/search/explorer/overview/export, retries/partial/upload/retention, permissions/isolation, unredacted access audit) |
-| Web vitest | 190 passed |
-| E2E (desktop/tablet/mobile + axe) | **84 passed**, 16 skipped, 0 failed |
+| Suite                             | Result                                                                                                                                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API pytest                        | **451 passed** (8 Phase 16 tests: redaction, keyword rules, scorecard math, AI validation + injection containment, end-to-end pipeline/review/feedback/search/explorer/overview/export, retries/partial/upload/retention, permissions/isolation, unredacted access audit) |
+| Web vitest                        | 190 passed                                                                                                                                                                                                                                                                |
+| E2E (desktop/tablet/mobile + axe) | **84 passed**, 16 skipped, 0 failed                                                                                                                                                                                                                                       |
 
 ## Issues found and fixed
 

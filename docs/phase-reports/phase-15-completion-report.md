@@ -15,28 +15,28 @@
 
 ## Delivered
 
-| Area | Delivered |
-| --- | --- |
-| Data + permissions | Migration `0018`: 11 tables with RLS, `inbound` call channel, `call_follow_ups.assigned_user_id`, `kvl_callcenter_active_tenants()`; 20 `callcenter.*` permissions (agent / manager / admin / owner) |
-| Presence | Heartbeat lease (45 s, renewed every 15 s), versioned manual changes, locked during calls, supervisor override with reason (audited), history, stale → offline |
-| Inbound + routing | Signed inbound webhook (idempotent on provider retry), CRM caller match, business hours, pause, max size, max wait, overflow, closed/busy messages; strategies round robin / longest idle / skills / priority (with ageing) / direct; one offer at a time, expiry, decline; atomic accept → live call redirected to bridge phone or browser softphone; rollback on provider failure |
-| Outbound | Phase 7 dialer call with presence (blocked while on a call or holding an offer) |
-| Controls | Hang up, blind transfer (agent / queue / number, max 3), softphone mute; capability matrix with reasons |
-| Wrap-up + follow-ups | Seeded disposition codes, required note / follow-up rules, Phase 7 outcome mapping, opt-out → do-not-contact, follow-ups with assignee (supervisor only for others) |
-| Supervisor | Floor counts, agents, waiting callers (real wait), active calls, today's outcomes, providers, alerts, queue pause/resume |
-| AI assist | Knowledge-base passages + queue script, labelled AI |
-| Realtime | Cursor event feed with audiences; 2 s polling; stale indicator |
-| Web | `/call-center`: My workspace, Supervisor, History, Follow-ups, Setup (settings knobs, teams, queues, outcomes); device-skin UI |
+| Area                 | Delivered                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data + permissions   | Migration `0018`: 11 tables with RLS, `inbound` call channel, `call_follow_ups.assigned_user_id`, `kvl_callcenter_active_tenants()`; 20 `callcenter.*` permissions (agent / manager / admin / owner)                                                                                                                                                                                |
+| Presence             | Heartbeat lease (45 s, renewed every 15 s), versioned manual changes, locked during calls, supervisor override with reason (audited), history, stale → offline                                                                                                                                                                                                                      |
+| Inbound + routing    | Signed inbound webhook (idempotent on provider retry), CRM caller match, business hours, pause, max size, max wait, overflow, closed/busy messages; strategies round robin / longest idle / skills / priority (with ageing) / direct; one offer at a time, expiry, decline; atomic accept → live call redirected to bridge phone or browser softphone; rollback on provider failure |
+| Outbound             | Phase 7 dialer call with presence (blocked while on a call or holding an offer)                                                                                                                                                                                                                                                                                                     |
+| Controls             | Hang up, blind transfer (agent / queue / number, max 3), softphone mute; capability matrix with reasons                                                                                                                                                                                                                                                                             |
+| Wrap-up + follow-ups | Seeded disposition codes, required note / follow-up rules, Phase 7 outcome mapping, opt-out → do-not-contact, follow-ups with assignee (supervisor only for others)                                                                                                                                                                                                                 |
+| Supervisor           | Floor counts, agents, waiting callers (real wait), active calls, today's outcomes, providers, alerts, queue pause/resume                                                                                                                                                                                                                                                            |
+| AI assist            | Knowledge-base passages + queue script, labelled AI                                                                                                                                                                                                                                                                                                                                 |
+| Realtime             | Cursor event feed with audiences; 2 s polling; stale indicator                                                                                                                                                                                                                                                                                                                      |
+| Web                  | `/call-center`: My workspace, Supervisor, History, Follow-ups, Setup (settings knobs, teams, queues, outcomes); device-skin UI                                                                                                                                                                                                                                                      |
 
 ## Test results (2026-12-01, local)
 
-| Suite | Result |
-| --- | --- |
-| API `pytest` | **443 passed**, 0 failed (12 Phase 15 tests, incl. conference controls, consult, monitoring, recording, unreachable agent, outbound room, legacy fallback) |
-| API `ruff`, `ruff format --check`, `mypy app` | Clean |
-| Web `vitest` | **187 passed** (3 new) |
-| Web `tsc`, `eslint` | Clean |
-| E2E full run (desktop/tablet/mobile + axe), 2026-12-02 | **78 passed**, 16 skipped (by design), **0 failed** |
+| Suite                                                  | Result                                                                                                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API `pytest`                                           | **443 passed**, 0 failed (12 Phase 15 tests, incl. conference controls, consult, monitoring, recording, unreachable agent, outbound room, legacy fallback) |
+| API `ruff`, `ruff format --check`, `mypy app`          | Clean                                                                                                                                                      |
+| Web `vitest`                                           | **187 passed** (3 new)                                                                                                                                     |
+| Web `tsc`, `eslint`                                    | Clean                                                                                                                                                      |
+| E2E full run (desktop/tablet/mobile + axe), 2026-12-02 | **78 passed**, 16 skipped (by design), **0 failed**                                                                                                        |
 
 ## Issues found and fixed
 
