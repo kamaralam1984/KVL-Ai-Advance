@@ -664,9 +664,15 @@ function Keypad({ onDigit }: { onDigit: (d: string) => void }) {
   return (
     <div role="group" aria-label="Keypad (sends tones)" className="grid w-40 grid-cols-3 gap-1">
       {["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].map((d) => (
-        <Button key={d} size="sm" tone="shell" variant="secondary" onClick={() => onDigit(d)}>
+        <button
+          key={d}
+          type="button"
+          onClick={() => onDigit(d)}
+          aria-label={d === "*" ? "Star" : d === "#" ? "Pound" : d}
+          className="kvl-bronze-key h-8 rounded-[var(--radius-sm)] text-sm font-semibold active:scale-[0.96] motion-reduce:active:scale-100"
+        >
           {d}
-        </Button>
+        </button>
       ))}
     </div>
   );

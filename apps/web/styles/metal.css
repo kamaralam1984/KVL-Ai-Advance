@@ -592,3 +592,29 @@
     --color-shell-muted: #a6aebb;
   }
 }
+
+/* Dialer keypad: polished bronze keys (owner swatch) with engraved dark digits. */
+@layer components {
+  .kvl-bronze-key {
+    color: #22120a;
+    background-color: #b07a3e;
+    background-image:
+      linear-gradient(180deg, #f0c98f 0%, #d49a55 22%, #b07a3e 55%, #8a5a2b 100%),
+      linear-gradient(115deg, transparent 35%, rgb(255 240 215 / 0.45) 48%, transparent 60%);
+    background-blend-mode: normal, screen;
+    border: 1px solid #5e3a16;
+    text-shadow: 0 1px 0 rgb(255 230 190 / 0.45);
+    box-shadow:
+      inset 0 1px 0 rgb(255 240 215 / 0.85),
+      inset 0 -2px 0 rgb(70 40 12 / 0.45),
+      0 2px 4px rgb(0 0 0 / 0.5);
+  }
+  .kvl-bronze-key:hover:enabled {
+    filter: brightness(1.08);
+  }
+  .kvl-bronze-key:active:enabled {
+    box-shadow:
+      inset 0 2px 4px rgb(70 40 12 / 0.6),
+      0 1px 1px rgb(0 0 0 / 0.4);
+  }
+}

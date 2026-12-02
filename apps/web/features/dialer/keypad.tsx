@@ -32,9 +32,9 @@ export function Keypad({
             onClick={() => onPress(key)}
             aria-label={key === "*" ? "Star" : key === "#" ? "Pound" : key}
             className={cn(
-              "flex w-full flex-col items-center justify-center rounded-[var(--radius-md)] border border-shell-border",
-              "bg-shell-elevated text-shell-text transition-[background-color,transform] duration-[var(--duration-fast)]",
-              "hover:enabled:bg-[#1a2a45] active:enabled:scale-[0.96] motion-reduce:active:enabled:scale-100",
+              "kvl-bronze-key flex w-full flex-col items-center justify-center rounded-[var(--radius-md)]",
+              "transition-[filter,transform] duration-[var(--duration-fast)]",
+              "active:enabled:scale-[0.96] motion-reduce:active:enabled:scale-100",
               "disabled:cursor-not-allowed disabled:opacity-50",
               compact ? "h-12" : "h-14 sm:h-[3.75rem]",
             )}
@@ -42,7 +42,7 @@ export function Keypad({
             <span className="text-xl font-medium leading-none tabular-nums">{key}</span>
             <span
               aria-hidden="true"
-              className="mt-1 h-3 text-[10px] font-semibold tracking-[0.18em] text-shell-muted"
+              className="mt-1 h-3 text-[10px] font-semibold tracking-[0.18em] opacity-85"
             >
               {key === "0" ? "" : letters}
             </span>
@@ -53,7 +53,7 @@ export function Keypad({
               disabled={disabled}
               onClick={() => onPress("+")}
               aria-label="Plus (international prefix)"
-              className="absolute right-1 bottom-1 flex size-7 items-center justify-center rounded-full text-[13px] font-semibold text-secondary hover:enabled:bg-shell-bg disabled:opacity-50"
+              className="absolute right-1 bottom-1 flex size-7 items-center justify-center rounded-full text-[13px] font-bold text-[#2a1606] hover:enabled:bg-black/15 disabled:opacity-50"
             >
               +
             </button>
