@@ -504,7 +504,7 @@ function SessionsPanel() {
         >
           {sessions.map((s) => (
             <tr key={s.id} className="border-b border-panel-border/70 last:border-0">
-              <td className="truncate px-2 py-2.5">
+              <td className="px-2 py-2.5">
                 <span className="block truncate font-medium">{s.device}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-panel-muted">
                   {s.current ? <Badge tone="info">This device</Badge> : null}

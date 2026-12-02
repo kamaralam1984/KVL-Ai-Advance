@@ -56,8 +56,12 @@ function GeneralForm({ detail, onSaved }: { detail: TenantDetail; onSaved: () =>
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editable || saving) return;
-    setSaving(true);
     setFormError(null);
+    if (!values.name.trim()) {
+      setFormError("Enter a workspace name.");
+      return;
+    }
+    setSaving(true);
     try {
       await api.updateTenant(detail.id, { ...values, business_type: values.business_type || null });
       notify({ tone: "success", title: "Workspace settings saved" });

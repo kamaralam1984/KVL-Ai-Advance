@@ -54,6 +54,7 @@ export function ImportWizard() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [hasFile, setHasFile] = useState(false);
   const history = useResource(
     tid && `${tid}:imports:${step}`,
     useCallback((s: AbortSignal) => crm!.imports({ signal: s }), [crm]),
@@ -161,6 +162,7 @@ export function ImportWizard() {
               ref={fileRef}
               type="file"
               accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={(e) => setHasFile(Boolean(e.target.files?.length))}
               className="text-sm file:mr-3 file:rounded-[var(--radius-sm)] file:border file:border-panel-border file:bg-panel-sunken file:px-3 file:py-1.5"
             />
             <ul className="list-disc pl-5 text-xs text-panel-muted">
@@ -175,6 +177,7 @@ export function ImportWizard() {
               <Button
                 type="submit"
                 loading={busy}
+                disabledReason={hasFile ? undefined : "Choose a CSV or Excel file first"}
                 leadingIcon={<FileSpreadsheet size={15} aria-hidden="true" />}
               >
                 Upload and continue

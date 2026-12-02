@@ -93,9 +93,25 @@ export function describeError(err: unknown): string {
       const wait = seconds ? ` Try again in about ${Math.ceil(seconds / 60)} minute(s).` : "";
       return `Too many attempts.${wait}`;
     }
+    if (err.code === "validation_error") return describeValidation(err.details);
     if (err.kind === "http" && err.status && err.status < 500) return err.message;
   }
   return "Something went wrong on our side. Please try again.";
+}
+
+/** Turns the API's field-level validation details into one readable sentence. */
+function describeValidation(details: unknown): string {
+  const items = Array.isArray(details) ? details : [];
+  const parts = items
+    .map((d: { loc?: unknown[]; msg?: unknown }) => {
+      const loc = (d.loc ?? []).filter((x) => x !== "body" && typeof x === "string");
+      const field = String(loc.at(-1) ?? "").replaceAll("_", " ");
+      const msg = typeof d.msg === "string" ? d.msg.replace(/^Value error, /, "") : "";
+      return field ? `${field}: ${msg.charAt(0).toLowerCase()}${msg.slice(1)}` : msg;
+    })
+    .filter(Boolean)
+    .slice(0, 3);
+  return parts.length ? `Please check — ${parts.join("; ")}.` : "Some fields are not valid.";
 }
 
 export function passwordProblems(err: unknown): string[] {
