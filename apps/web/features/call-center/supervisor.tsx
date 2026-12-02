@@ -4,6 +4,7 @@ import { Pause, Play, RefreshCw, ShieldAlert, UserCog } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Device, Lamp, LedMeter, Readout } from "@/components/device/device";
+import { TowerLight } from "@/components/device/peripherals";
 import { Badge, Button, Dialog, ErrorState, Input, Select, Skeleton } from "@/components/ui";
 import { FormAlert } from "@/features/auth/auth-ui";
 import { describeError } from "@/features/auth/schemas";
@@ -68,7 +69,17 @@ export function SupervisorDashboard() {
             ? "Stale — not updated in the last 10 s"
             : `Updated ${new Date(data.generated_at).toLocaleTimeString()}`
         }
-        status={<Lamp on={!stale} label={stale ? "Stale" : "Live"} tone={stale ? "warn" : "ok"} />}
+        status={
+          <span className="flex items-end gap-3">
+            <Lamp on={!stale} label={stale ? "Stale" : "Live"} tone={stale ? "warn" : "ok"} />
+            <TowerLight
+              label="Floor"
+              red={data.alerts.some((a) => a.level === "critical")}
+              amber={data.waiting.length > 0}
+              green={data.agents.some((a) => a.status === "available")}
+            />
+          </span>
+        }
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           <Readout label="Available" value={String(counts("available"))} tone="ok" />

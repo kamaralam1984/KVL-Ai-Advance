@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 import {
+  anCatalogSchema,
+  anDashboardSchema,
+  anDqSchema,
+  anReportSchema,
+  anResultSchema,
   notificationsSchema,
   wfApprovalSchema,
   wfCatalogSchema,
@@ -969,6 +974,39 @@ export function createApiClient({
             timeoutMs: 300_000,
           });
         },
+      };
+    },
+    analytics: (tenantId: string) => {
+      const base = `/tenants/${t(tenantId)}/analytics`;
+      return {
+        catalog: (o?: RequestOptions) => get(`${base}/catalog`, anCatalogSchema, o),
+        dashboard: (days: number, o?: RequestOptions) =>
+          get(`${base}/dashboard?days=${days}`, anDashboardSchema, o),
+        query: (definition: Record<string, unknown>, compare = false) =>
+          post(`${base}/query`, anResultSchema, { definition, compare }),
+        reports: (o?: RequestOptions) =>
+          get(`${base}/reports`, z.object({ items: z.array(anReportSchema) }), o),
+        saveReport: (id: string | null, body: Record<string, unknown>) =>
+          id
+            ? request("PUT", `${base}/reports/${t(id)}`, anReportSchema, { body })
+            : post(`${base}/reports`, anReportSchema, body),
+        runReport: (id: string, o?: RequestOptions) =>
+          get(
+            `${base}/reports/${t(id)}/run`,
+            z.object({ report: anReportSchema, result: anResultSchema }),
+            o,
+          ),
+        archiveReport: (id: string) => request("DELETE", `${base}/reports/${t(id)}`, noContent),
+        export: (definition: Record<string, unknown>, format: "csv" | "json") =>
+          post(
+            `${base}/exports`,
+            z.object({ id: z.string(), rows: z.number(), expires_at: z.string(), url: z.string() }),
+            { definition, format },
+          ),
+        schedule: (id: string, body: Record<string, unknown>) =>
+          post(`${base}/reports/${t(id)}/schedules`, z.record(z.string(), z.unknown()), body),
+        dataQuality: (o?: RequestOptions) => get(`${base}/data-quality`, anDqSchema, o),
+        runDataQuality: () => post(`${base}/data-quality/run`, anDqSchema),
       };
     },
     workflows: (tenantId: string) => {

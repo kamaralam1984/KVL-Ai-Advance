@@ -5,6 +5,14 @@ import { useState } from "react";
 
 import { Device } from "@/components/device/device";
 import {
+  Fader,
+  IndicatorLamp,
+  KeySwitch,
+  LcdMeter,
+  SevenSegment,
+  TowerLight,
+} from "@/components/device/peripherals";
+import {
   EmergencyStop,
   PushButton,
   RockerSwitch,
@@ -69,6 +77,7 @@ export function ComponentGallery() {
       </Panel>
 
       <MachineSwitches />
+      <Peripherals />
       <Panel title="Components">
         <Tabs
           label="Component groups"
@@ -292,6 +301,39 @@ function MachineSwitches() {
           engaged={stopped}
           onPress={() => setStopped((v) => !v)}
         />
+      </div>
+    </Device>
+  );
+}
+
+/** Panel peripherals (display real values passed in; controls change real state here). */
+function Peripherals() {
+  const [level, setLevel] = useState(60);
+  const [armed, setArmed] = useState(false);
+  return (
+    <Device title="Panel peripherals" subtitle="Indicators, displays and safety controls">
+      <div className="flex flex-wrap items-end gap-8">
+        <IndicatorLamp color="red" on label="Alarm" />
+        <IndicatorLamp color="green" on label="Running" />
+        <IndicatorLamp color="amber" on={false} label="Warning" />
+        <IndicatorLamp color="blue" on label="Info" />
+        <TowerLight label="Tower light" green amber={armed} red={false} />
+        <SevenSegment label="7-segment" value={level} unit="%" digits={4} />
+        <LcdMeter
+          label="LCD meter"
+          value={level * 2}
+          unit="calls"
+          sub="demo value from the fader"
+        />
+        <Fader
+          label="Fader"
+          value={level}
+          min={0}
+          max={100}
+          onChange={setLevel}
+          format={(v) => `${v}%`}
+        />
+        <KeySwitch label="Key switch" armed={armed} onArmedChange={setArmed} />
       </div>
     </Device>
   );

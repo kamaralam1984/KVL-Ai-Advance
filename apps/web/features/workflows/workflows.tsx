@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Device, Lamp, Readout } from "@/components/device/device";
+import { Device, Readout } from "@/components/device/device";
+import { IndicatorLamp } from "@/components/device/peripherals";
 import {
   Badge,
   Button,
@@ -173,7 +174,33 @@ function Executions() {
         <Device
           title="Automation monitor"
           subtitle={`Last ${met.data.window_days} days`}
-          status={<Lamp on={(met.data.by_status.running ?? 0) > 0} label="Running" tone="ok" />}
+          status={
+            <span className="flex items-end gap-3">
+              <IndicatorLamp
+                color="green"
+                on={(met.data.by_status.running ?? 0) + (met.data.by_status.queued ?? 0) > 0}
+                label="Running"
+                size={22}
+              />
+              <IndicatorLamp
+                color="amber"
+                on={met.data.pending_approvals > 0}
+                label="Approvals"
+                size={22}
+                blink
+              />
+              <IndicatorLamp
+                color="red"
+                on={
+                  (met.data.by_status.needs_attention ?? 0) +
+                    (met.data.by_status.dead_letter ?? 0) >
+                  0
+                }
+                label="Attention"
+                size={22}
+              />
+            </span>
+          }
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             <Readout

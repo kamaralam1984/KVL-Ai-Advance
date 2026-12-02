@@ -34,7 +34,7 @@ test.describe("Workflows", () => {
     await page.getByRole("button", { name: "Register" }).click();
     await expect(page.getByText(/not allowed/)).toBeVisible(); // SSRF guard
     await page.getByRole("tab", { name: "Approvals" }).click();
-    await expect(page.getByText(/Nothing here|Loading/)).toBeVisible();
+    await expect(page.getByLabel("Reason (required to reject)")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(
       (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,

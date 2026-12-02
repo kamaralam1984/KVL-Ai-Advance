@@ -23,9 +23,9 @@ describe("AppShell", () => {
     const nav = screen.getByRole("navigation", { name: "Modules" });
     const current = within(nav).getByRole("link", { current: "page" });
     expect(current).toHaveTextContent("Control Center");
-    const recordings = within(nav).getByRole("link", { name: /Analytics & Reports/ });
-    expect(recordings).toHaveAttribute("href", "/modules/reports");
-    expect(recordings).toHaveTextContent(/planned, Phase 18/);
+    const recordings = within(nav).getByRole("link", { name: /Billing & Plans/ });
+    expect(recordings).toHaveAttribute("href", "/modules/billing");
+    expect(recordings).toHaveTextContent(/planned, Phase 19/);
     expect(within(nav).getByRole("link", { name: /Call Center/ })).toHaveAttribute(
       "href",
       "/call-center",
@@ -113,7 +113,7 @@ describe("AppShell", () => {
     expect(sidebar).toHaveAttribute("data-collapsed", "true");
     expect(within(sidebar).getByRole("link", { name: "Control Center" })).toBeInTheDocument();
     expect(
-      within(sidebar).getByRole("link", { name: /Analytics & Reports, planned, Phase 18/ }),
+      within(sidebar).getByRole("link", { name: /Billing & Plans, planned, Phase 19/ }),
     ).toBeInTheDocument();
     await user.click(within(sidebar).getByRole("button", { name: "Expand sidebar" }));
     expect(sidebar).not.toHaveAttribute("data-collapsed");

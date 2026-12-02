@@ -39,17 +39,17 @@ test("navigation reaches a planned module page", async ({ page, isMobile }, info
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await page
       .getByRole("dialog", { name: "Navigation" })
-      .getByRole("link", { name: /Analytics & Reports/ })
+      .getByRole("link", { name: /Billing & Plans/ })
       .click();
   } else {
     await page
       .getByRole("navigation", { name: "Modules" })
-      .getByRole("link", { name: /Analytics & Reports/ })
+      .getByRole("link", { name: /Billing & Plans/ })
       .click();
   }
-  await expect(page).toHaveURL(/\/modules\/reports$/);
+  await expect(page).toHaveURL(/\/modules\/billing$/);
   await expect(page.getByText("This module is not available yet")).toBeVisible();
-  await expect(page.getByText("Planned · Phase 18")).toBeVisible();
+  await expect(page.getByText("Planned · Phase 19")).toBeVisible();
   if (SHOTS && info.project.name === "desktop")
     await page.screenshot({ path: `${SHOTS}/planned-module.png` });
 });

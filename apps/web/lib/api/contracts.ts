@@ -3023,3 +3023,99 @@ export const notificationsSchema = z.object({
   ),
 });
 export type Notifications = z.infer<typeof notificationsSchema>;
+
+// ---- Phase 18: analytics & reports ----
+
+export const anMetricDefSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  description: z.string(),
+  formula: z.string(),
+  nulls: z.string(),
+});
+export type AnMetricDef = z.infer<typeof anMetricDefSchema>;
+export const anResultSchema = z.object({
+  rows: z.array(z.record(z.string(), z.unknown())),
+  previous: z.record(z.string(), z.unknown()).nullable(),
+  metrics: z.array(anMetricDefSchema),
+  window: z.object({ from: z.string(), to: z.string(), timezone: z.string(), days: z.number() }),
+  computed_at: z.string(),
+  query_ms: z.number(),
+  freshness: z.string(),
+  metric_version: z.number(),
+});
+export type AnResult = z.infer<typeof anResultSchema>;
+export const anDashboardSchema = z.object({
+  kpis: anResultSchema,
+  trend: anResultSchema,
+  outcomes: anResultSchema,
+  ai_vs_human: anResultSchema,
+  funnel: anResultSchema,
+  crm: anResultSchema,
+  callcenter: anResultSchema,
+  campaigns: anResultSchema,
+  workflows: anResultSchema,
+  intelligence: anResultSchema,
+  reviews: anResultSchema,
+  freshness: z.object({
+    last_call_at: z.string().nullable(),
+    computed_at: z.string(),
+    mode: z.string(),
+  }),
+  data_quality_open: z.number(),
+});
+export type AnDashboard = z.infer<typeof anDashboardSchema>;
+export const anCatalogSchema = z.object({
+  domains: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      dimensions: z.array(z.string()),
+      filters: z.array(z.string()),
+      metrics: z.array(anMetricDefSchema.passthrough()),
+    }),
+  ),
+  templates: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      domain: z.string(),
+      metrics: z.array(z.string()),
+      dimension: z.string().nullable(),
+    }),
+  ),
+  version: z.number(),
+});
+export type AnCatalog = z.infer<typeof anCatalogSchema>;
+export const anReportSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  folder: z.string().nullable(),
+  definition: z.record(z.string(), z.unknown()),
+  visibility: z.string(),
+  version: z.number(),
+  owner: z.string().nullable(),
+  owner_user_id: z.string().nullable(),
+  updated_at: z.string(),
+});
+export type AnReport = z.infer<typeof anReportSchema>;
+export const anDqSchema = z.object({
+  checks: z.array(z.string()),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      check: z.string(),
+      title: z.string(),
+      severity: z.string(),
+      source_module: z.string(),
+      affected_metric: z.string().nullable(),
+      count: z.number(),
+      status: z.string(),
+      detected_at: z.string(),
+      resolved_at: z.string().nullable(),
+    }),
+  ),
+});
+export type AnDq = z.infer<typeof anDqSchema>;
