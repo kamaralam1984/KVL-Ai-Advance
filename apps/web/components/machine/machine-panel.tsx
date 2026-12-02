@@ -200,7 +200,7 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
             <Badge
               tone={state.tone}
               surface="shell"
-              className="bg-[#16181b] shadow-[0_1px_0_rgb(255_255_255/0.35)]"
+              className="!bg-[#16181b] shadow-[0_1px_0_rgb(255_255_255/0.35)]"
             >
               Engine {state.label.toLowerCase()}
             </Badge>
