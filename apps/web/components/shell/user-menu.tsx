@@ -75,7 +75,7 @@ export function UserMenu() {
       >
         <span
           aria-hidden="true"
-          className="inline-flex size-8 items-center justify-center rounded-full border border-primary/50 bg-primary/20 text-[12px] font-semibold text-shell-text"
+          className="inline-flex size-8 items-center justify-center rounded-full border border-[#f3c64d]/60 bg-[#f3c64d]/15 text-[12px] font-semibold text-shell-text"
         >
           {initials(me.user.full_name)}
         </span>

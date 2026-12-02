@@ -17,7 +17,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {breadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
-        <h1 className="mt-1 text-xl font-semibold tracking-[-0.015em] text-shell-text sm:text-[22px]">
+        <h1 className="kvl-nameplate mt-1 text-xl font-bold tracking-[0.01em] sm:text-[22px]">
           {title}
         </h1>
         {description ? (

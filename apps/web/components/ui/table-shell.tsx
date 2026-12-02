@@ -34,7 +34,7 @@ export function TableShell({
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-panel-border text-left text-xs font-medium text-panel-muted">
+          <tr className="kvl-engraved border-b border-panel-border text-left text-xs font-medium text-panel-muted">
             {columns.map((c) => (
               <th
                 key={c.key}

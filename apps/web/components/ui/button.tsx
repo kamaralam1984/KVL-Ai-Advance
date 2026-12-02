@@ -35,21 +35,20 @@ const sizes: Record<Size, string> = {
 };
 
 const variants: Record<Tone, Record<Variant, string>> = {
+  // Machine keys (styles/machine.css): polished gold, steel/gunmetal and enamel.
   panel: {
-    primary: "bg-primary text-white hover:enabled:bg-primary-hover",
-    secondary:
-      "bg-panel-surface text-panel-text border border-panel-border hover:enabled:bg-panel-sunken",
+    primary: "kvl-key kvl-key-gold",
+    secondary: "kvl-key kvl-key-steel",
     ghost: "text-panel-text hover:enabled:bg-panel-sunken",
-    danger: "bg-danger-ink text-white hover:enabled:brightness-90",
-    success: "bg-success-ink text-white hover:enabled:brightness-110",
+    danger: "kvl-key kvl-key-red",
+    success: "kvl-key kvl-key-green",
   },
   shell: {
-    primary: "bg-primary text-white hover:enabled:bg-primary-hover",
-    secondary:
-      "bg-shell-elevated text-shell-text border border-shell-border hover:enabled:border-shell-muted/50",
+    primary: "kvl-key kvl-key-gold",
+    secondary: "kvl-key kvl-key-gunmetal",
     ghost: "text-shell-text hover:enabled:bg-shell-elevated",
-    danger: "bg-danger-ink text-white hover:enabled:brightness-90",
-    success: "bg-success-ink text-white hover:enabled:brightness-110",
+    danger: "kvl-key kvl-key-red",
+    success: "kvl-key kvl-key-green",
   },
 };
 

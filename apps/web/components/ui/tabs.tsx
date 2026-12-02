@@ -17,16 +17,14 @@ export function Tabs({
   value,
   onValueChange,
   label,
-  surface = "panel",
 }: {
   items: TabItem[];
   value: string;
   onValueChange: (id: string) => void;
   label: string;
-  /** Background the tab list sits on; picks colours with sufficient contrast. */
+  /** Kept for callers; the machine selector plate is dark on every surface. */
   surface?: "panel" | "shell";
 }) {
-  const shell = surface === "shell";
   const base = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const enabled = items.filter((i) => !i.disabled);
@@ -52,8 +50,8 @@ export function Tabs({
         aria-label={label}
         onKeyDown={onKeyDown}
         className={cn(
-          "flex gap-1 overflow-x-auto border-b",
-          shell ? "border-shell-border" : "border-panel-border",
+          // Machine selector plate: the chosen position lights up in gold.
+          "kvl-tabplate flex overflow-x-auto",
         )}
       >
         {items.map((t) => {
@@ -73,14 +71,10 @@ export function Tabs({
               disabled={t.disabled}
               onClick={() => onValueChange(t.id)}
               className={cn(
-                "-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50",
+                "kvl-tab px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50",
                 selected
-                  ? shell
-                    ? "border-secondary text-shell-text"
-                    : "border-primary text-primary-ink"
-                  : shell
-                    ? "border-transparent text-shell-muted hover:enabled:text-shell-text"
-                    : "border-transparent text-panel-muted hover:enabled:text-panel-text",
+                  ? "font-semibold"
+                  : "text-shell-muted hover:enabled:bg-shell-elevated hover:enabled:text-shell-text",
               )}
             >
               {t.label}

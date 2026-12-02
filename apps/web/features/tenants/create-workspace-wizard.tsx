@@ -138,7 +138,7 @@ export function CreateWorkspaceWizard() {
               className={cn(
                 "inline-flex size-6 items-center justify-center rounded-full border text-xs font-semibold",
                 i < step && "border-success bg-success/15 text-success-ink",
-                i === step && "border-primary bg-primary text-white",
+                i === step && "kvl-key kvl-key-gold",
                 i > step && "border-panel-border text-panel-muted",
               )}
             >

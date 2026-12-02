@@ -41,9 +41,7 @@ export function DashboardHeader({
             { label: "Control Center" },
           ]}
         />
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-shell-text">
-          Control Center
-        </h1>
+        <h1 className="kvl-nameplate mt-1 text-2xl font-bold tracking-tight">Control Center</h1>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-shell-muted">
           {health ? (
             <StatusIndicator
@@ -77,7 +75,9 @@ export function DashboardHeader({
               onClick={() => setRange(r)}
               className={cn(
                 "h-8 rounded-[calc(var(--radius-sm)-2px)] px-3 text-[13px] whitespace-nowrap transition-colors",
-                range === r ? "bg-primary text-white" : "text-shell-muted hover:text-shell-text",
+                range === r
+                  ? "kvl-key kvl-key-gold font-semibold"
+                  : "text-shell-muted hover:text-shell-text",
               )}
             >
               {RANGE_LABEL[r]}

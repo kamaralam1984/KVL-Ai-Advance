@@ -34,7 +34,7 @@ export function SetupSteps({ current, label }: { current: number; label?: string
               className={cn(
                 "inline-flex size-6 items-center justify-center rounded-full border text-xs font-semibold",
                 done && "border-success bg-success/15 text-success-ink",
-                active && "border-primary bg-primary text-white",
+                active && "kvl-key kvl-key-gold",
                 !done && !active && "border-panel-border text-panel-muted",
               )}
             >

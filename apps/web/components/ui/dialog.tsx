@@ -66,7 +66,7 @@ export function Dialog({
       }}
       className={cn(
         "m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-0 text-panel-text",
-        "shadow-[var(--shadow-overlay)]",
+        "shadow-[0_0_0_1px_rgba(243,198,77,.55),inset_0_1px_0_rgba(255,255,255,.85),var(--shadow-overlay)]",
         className,
       )}
     >

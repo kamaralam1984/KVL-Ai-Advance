@@ -64,7 +64,7 @@ export function VerifyEmail() {
           </p>
           <Link
             href="/login?reason=verified"
-            className="inline-flex h-10 items-center rounded-[var(--radius-sm)] bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover"
+            className="inline-flex h-10 items-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-5 text-sm font-medium "
           >
             Continue to sign in
           </Link>

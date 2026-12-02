@@ -17,7 +17,7 @@ export function WorkspaceSuspended({ name }: { name: string }) {
           </p>
           <Link
             href="/workspaces"
-            className="inline-flex h-9 items-center rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover"
+            className="inline-flex h-9 items-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-4 text-sm font-medium "
           >
             View your workspaces
           </Link>

@@ -74,7 +74,7 @@ export function AnalyticsHome() {
   const boxed = items.map((it) => ({
     ...it,
     content: (
-      <div className="rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text sm:p-4">
+      <div className="kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text sm:p-4">
         {it.content}
       </div>
     ),
@@ -282,7 +282,7 @@ function BarChart({ title, res, metric }: { title: string; res: AnResult; metric
               <span className="truncate">{r.label}</span>
               <span className="h-3 rounded-[2px] bg-panel-border/40">
                 <span
-                  className="block h-3 rounded-r-[4px] bg-primary"
+                  className="block h-3 rounded-r-[4px] bg-[#e2ac2f]"
                   style={{ width: `${(100 * r.v) / max}%` }}
                 />
               </span>

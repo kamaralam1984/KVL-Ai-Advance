@@ -75,7 +75,7 @@ export function ResetPasswordForm() {
         </FormAlert>
         <Link
           href="/forgot-password"
-          className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-[var(--radius-sm)] bg-primary text-sm font-medium text-white hover:bg-primary-hover"
+          className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold text-sm font-medium "
         >
           Request a new reset link
         </Link>

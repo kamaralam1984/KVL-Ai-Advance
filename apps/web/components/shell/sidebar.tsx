@@ -54,7 +54,7 @@ export function Sidebar() {
       aria-label="Primary"
       data-collapsed={collapsed || undefined}
       className={cn(
-        "sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col border-r border-shell-border bg-shell-surface/70 lg:flex",
+        "kvl-casing kvl-rail sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col border-r border-shell-border bg-shell-surface lg:flex",
         "motion-safe:transition-[width] motion-safe:duration-[var(--duration-base)]",
         collapsed ? "w-[4.25rem]" : "w-[16.5rem]",
       )}

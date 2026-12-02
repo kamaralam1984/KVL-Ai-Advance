@@ -141,7 +141,7 @@ export function AcceptInvitation() {
             </p>
             <Link
               href={`/login?next=${NEXT}`}
-              className="inline-flex h-11 items-center justify-center rounded-[var(--radius-sm)] bg-primary text-[15px] font-medium text-white hover:bg-primary-hover"
+              className="inline-flex h-11 items-center justify-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold text-[15px] font-medium "
             >
               Sign in to accept
             </Link>

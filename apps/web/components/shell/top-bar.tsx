@@ -43,7 +43,7 @@ export function TopBar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-[var(--z-header)] h-14 border-b border-shell-border bg-shell-bg/95 backdrop-blur supports-[backdrop-filter]:bg-shell-bg/80">
+    <header className="kvl-casing sticky top-0 z-[var(--z-header)] h-14 border-b border-shell-border bg-shell-surface">
       <div className="flex h-full items-center gap-3 px-3 sm:px-4">
         <IconButton
           className="lg:hidden"
@@ -72,7 +72,7 @@ export function TopBar() {
                 className={cn(
                   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-[13.5px] transition-colors",
                   active
-                    ? "border border-primary/50 bg-primary/15 text-shell-text"
+                    ? "kvl-nav-active border border-[#f3c64d]/40 text-shell-text"
                     : "text-shell-muted hover:bg-shell-elevated hover:text-shell-text",
                 )}
               >

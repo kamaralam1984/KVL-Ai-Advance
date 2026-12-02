@@ -13,7 +13,7 @@ import type { TenantSummary } from "@/lib/api/contracts";
 import { useSwitchWorkspace } from "./use-switch-workspace";
 
 const linkButton =
-  "inline-flex h-9 items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover";
+  "inline-flex h-9 items-center gap-2 rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-4 text-sm font-medium ";
 
 export function WorkspaceList() {
   const { handleAuthError } = useAuth();

@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utilities/cn";
 
 const control =
-  "w-full h-9 rounded-[var(--radius-sm)] border bg-panel-surface px-3 text-sm text-panel-text " +
+  "kvl-well w-full h-9 rounded-[var(--radius-sm)] border px-3 text-sm text-panel-text " +
   "placeholder:text-panel-muted/80 border-panel-border transition-colors " +
   "focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-0 focus-visible:border-primary " +
   "disabled:cursor-not-allowed disabled:bg-panel-sunken disabled:text-panel-muted aria-invalid:border-danger";

@@ -23,7 +23,7 @@ import { formatNumber, RANGE_LABEL } from "./format";
 import { UpdatedAt } from "./widget-meta";
 
 const ICONS: Record<string, { icon: LucideIcon; tile: string }> = {
-  calls_initiated: { icon: PhoneCall, tile: "bg-primary" },
+  calls_initiated: { icon: PhoneCall, tile: "bg-[#a86f12]" },
   calls_connected: { icon: CheckCircle2, tile: "bg-success-ink" },
   leads_interested: { icon: Sparkles, tile: "bg-[#6a4fd8]" },
   appointments_booked: { icon: CalendarCheck, tile: "bg-info-ink" },
@@ -32,8 +32,8 @@ const ICONS: Record<string, { icon: LucideIcon; tile: string }> = {
   members_joined: { icon: UserPlus, tile: "bg-[#0f766e]" },
   invitations_pending: { icon: MailPlus, tile: "bg-[#0f766e]" },
   workspace_activity: { icon: Activity, tile: "bg-[#0f766e]" },
-  leads_active: { icon: Contact, tile: "bg-primary-ink" },
-  leads_new: { icon: UserPlus, tile: "bg-primary-ink" },
+  leads_active: { icon: Contact, tile: "bg-[#a86f12]" },
+  leads_new: { icon: UserPlus, tile: "bg-[#a86f12]" },
 };
 
 function Trend({ m }: { m: Metric }) {
@@ -131,7 +131,7 @@ export function KpiGrid({
     return (
       <section
         aria-label="Key metrics"
-        className="rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface"
+        className="kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface"
       >
         <ErrorState
           title="Couldn’t load metrics"

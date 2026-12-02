@@ -1421,7 +1421,7 @@ function MonitorTab({
         <div className="mt-3">
           <Link
             href={`/campaigns/${d.id}/execution`}
-            className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-hover"
+            className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-3 py-1.5 text-sm font-medium "
           >
             <PhoneOutgoing size={14} aria-hidden /> Open execution console
           </Link>

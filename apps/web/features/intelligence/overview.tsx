@@ -24,7 +24,7 @@ function Bars({ title, rows }: { title: string; rows: { label: string; calls: nu
               <span className="truncate">{r.label}</span>
               <span className="h-2 rounded bg-panel-border" aria-hidden>
                 <span
-                  className="block h-2 rounded bg-primary"
+                  className="block h-2 rounded bg-[#e2ac2f]"
                   style={{ width: `${(100 * r.calls) / max}%` }}
                 />
               </span>

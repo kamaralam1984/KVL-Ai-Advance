@@ -17,7 +17,7 @@ export function SessionUnavailable() {
         {/* A plain link forces a full reload, re-running the server-side session check. */}
         <a
           href="/control-center"
-          className="mt-5 inline-flex h-9 items-center rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover"
+          className="mt-5 inline-flex h-9 items-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-4 text-sm font-medium "
         >
           Try again
         </a>

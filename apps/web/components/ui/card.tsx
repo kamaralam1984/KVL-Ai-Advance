@@ -30,8 +30,8 @@ export function Panel({
       className={cn(
         "flex min-w-0 flex-col rounded-[var(--radius-lg)] border",
         isPanel
-          ? "border-panel-border bg-panel-surface text-panel-text shadow-[var(--shadow-panel)]"
-          : "border-shell-border bg-shell-surface text-shell-text shadow-[var(--shadow-shell)]",
+          ? "kvl-plate border-panel-border bg-panel-surface text-panel-text shadow-[var(--shadow-panel)]"
+          : "kvl-casing border-shell-border bg-shell-surface text-shell-text shadow-[var(--shadow-shell)]",
         className,
       )}
       {...rest}
@@ -40,7 +40,7 @@ export function Panel({
         <header
           className={cn(
             "flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2.5",
-            isPanel ? "border-panel-border" : "border-shell-border",
+            isPanel ? "kvl-plate-head border-panel-border" : "border-shell-border",
           )}
         >
           <H className="flex min-w-0 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
@@ -64,7 +64,7 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-md)] border border-panel-border bg-panel-surface p-4",
+        "rounded-[var(--radius-md)] border border-panel-border bg-panel-surface p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.85),0_1px_2px_rgba(0,0,0,.18)]",
         className,
       )}
       {...rest}

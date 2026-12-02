@@ -32,7 +32,7 @@ export function NavItem({
         "group relative flex h-9 items-center gap-3 rounded-[var(--radius-sm)] px-3 text-[13.5px] transition-colors duration-[var(--duration-fast)]",
         collapsed && "justify-center px-0",
         active
-          ? "bg-gradient-to-r from-primary/25 to-primary/5 font-medium text-shell-text"
+          ? "kvl-nav-active font-medium text-shell-text"
           : planned
             ? "text-shell-muted hover:bg-shell-elevated hover:text-shell-text"
             : "text-shell-text/90 hover:bg-shell-elevated",
@@ -41,14 +41,14 @@ export function NavItem({
       {active ? (
         <span
           aria-hidden="true"
-          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary"
+          className="kvl-led absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full"
         />
       ) : null}
       <Icon
         aria-hidden="true"
         size={17}
         strokeWidth={1.8}
-        className={cn("shrink-0", active ? "text-secondary" : "opacity-85")}
+        className={cn("shrink-0", active ? "text-[#f3c64d]" : "opacity-85")}
       />
       {collapsed ? (
         <span

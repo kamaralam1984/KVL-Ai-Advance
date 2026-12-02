@@ -113,7 +113,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
       .catch((e: unknown) => setMsg({ tone: "error", text: describeError(e) }));
 
   return (
-    <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text sm:p-4">
+    <div className="flex flex-col gap-4 kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           tone={

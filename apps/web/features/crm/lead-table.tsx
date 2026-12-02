@@ -306,7 +306,7 @@ export function LeadTable() {
           {canTenant("crm.leads.create") ? (
             <Link
               href="/crm/leads/new"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-3 text-[13px] font-medium text-white hover:bg-primary-hover"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-3 text-[13px] font-medium "
             >
               <Plus size={15} aria-hidden="true" /> New lead
             </Link>
@@ -316,7 +316,7 @@ export function LeadTable() {
 
       {showFilters ? (
         <div
-          className="grid gap-3 rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid gap-3 kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 sm:grid-cols-2 lg:grid-cols-4"
           role="group"
           aria-label="Lead filters"
         >
@@ -515,7 +515,7 @@ export function LeadTable() {
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface text-panel-text shadow-[var(--shadow-panel)]">
+      <div className="overflow-x-auto kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface text-panel-text shadow-[var(--shadow-panel)]">
         {list.error && !list.data ? (
           <ErrorState title="Couldn’t load leads" description={list.error} onRetry={list.reload} />
         ) : (

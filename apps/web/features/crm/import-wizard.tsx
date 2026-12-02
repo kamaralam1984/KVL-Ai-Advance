@@ -464,7 +464,7 @@ function ImportResult({ job, onAgain }: { job: ImportJob; onAgain: () => void })
       <div className="mt-4 flex gap-2">
         <Link
           href="/crm/leads?sort=created_at&direction=desc"
-          className="inline-flex h-9 items-center rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover"
+          className="inline-flex h-9 items-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-4 text-sm font-medium "
         >
           View leads
         </Link>

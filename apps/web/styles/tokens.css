@@ -9,37 +9,37 @@
  */
 @theme {
   /* Shell (dark) */
-  --color-shell-bg: #070d18;
-  --color-shell-surface: #0d1626;
-  --color-shell-elevated: #132036;
-  --color-shell-border: #1f2d45;
+  --color-shell-bg: #0b0d11; /* machine casing (gunmetal) */
+  --color-shell-surface: #15181e;
+  --color-shell-elevated: #1d2129;
+  --color-shell-border: #2e333d;
   --color-shell-text: #e6edf7;
-  --color-shell-muted: #8fa0b8;
+  --color-shell-muted: #9aa3b2;
 
   /* Panels (light) */
-  --color-panel-bg: #eef2f8;
-  --color-panel-surface: #ffffff;
-  --color-panel-sunken: #f4f7fb;
-  --color-panel-border: #dce3ed;
+  --color-panel-bg: #dfe4ea; /* brushed steel */
+  --color-panel-surface: #eef1f5;
+  --color-panel-sunken: #e3e7ed;
+  --color-panel-border: #b9c1cc;
   --color-panel-text: #0f1b2d;
-  --color-panel-muted: #586a82;
+  --color-panel-muted: #4a586c; /* ≥4.5:1 on steel and sunken steel */
 
   /* Brand / action */
   --color-primary: #2a6fe6; /* white text 4.65:1 (WCAG AA) — Phase 4 a11y fix */
   --color-primary-hover: #1f5fd0;
-  --color-primary-ink: #1d5fcf;
+  --color-primary-ink: #1a55bb;
   --color-secondary: #19b4d8;
-  --color-secondary-ink: #0b7c99;
+  --color-secondary-ink: #075f73;
 
   /* Status */
   --color-success: #2fbf71;
-  --color-success-ink: #107443; /* ≥4.5:1 on tinted badge (Phase 4 a11y) */
+  --color-success-ink: #0e6a3d; /* ≥4.5:1 on tinted badge (Phase 4 a11y) */
   --color-warning: #f0a83a;
-  --color-warning-ink: #9a5b00;
+  --color-warning-ink: #7f4a00;
   --color-danger: #e5484d;
-  --color-danger-ink: #c22a30;
+  --color-danger-ink: #a92228;
   --color-info: #3aa0ff;
-  --color-info-ink: #1667b8;
+  --color-info-ink: #145ca5;
   --color-idle: #5c6b80;
   --color-focus: #5aa9ff;
 

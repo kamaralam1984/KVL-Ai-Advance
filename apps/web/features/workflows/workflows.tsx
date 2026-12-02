@@ -53,7 +53,7 @@ export function WorkflowsHome() {
   const boxed = items.map((it) => ({
     ...it,
     content: (
-      <div className="rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text sm:p-4">
+      <div className="kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text sm:p-4">
         {it.content}
       </div>
     ),

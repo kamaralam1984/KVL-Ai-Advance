@@ -46,7 +46,7 @@ export function CrmOverview() {
           <li key={label}>
             <Link
               href={href}
-              className="block rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text shadow-[var(--shadow-panel)] hover:border-primary/50"
+              className="block kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-3 text-panel-text shadow-[var(--shadow-panel)] hover:border-primary/50"
             >
               <span className="block text-[13px] text-panel-muted">{label}</span>
               <span className="text-xl font-semibold tabular">{formatNumber(value)}</span>

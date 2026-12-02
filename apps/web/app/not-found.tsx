@@ -9,7 +9,7 @@ export default function NotFound() {
         <p className="mt-2 text-sm text-shell-muted">The page you requested does not exist.</p>
         <Link
           href="/control-center"
-          className="mt-5 inline-flex h-9 items-center rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover"
+          className="mt-5 inline-flex h-9 items-center rounded-[var(--radius-sm)] kvl-key kvl-key-gold px-4 text-sm font-medium "
         >
           Go to Control Center
         </Link>

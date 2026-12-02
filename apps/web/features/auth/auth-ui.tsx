@@ -22,7 +22,7 @@ export function AuthCard({
   return (
     <section
       aria-labelledby="auth-title"
-      className="w-full max-w-[26rem] rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-6 text-panel-text shadow-[var(--shadow-panel)] sm:p-7"
+      className="w-full max-w-[26rem] kvl-plate rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-6 text-panel-text shadow-[var(--shadow-panel)] sm:p-7"
     >
       <h1 id="auth-title" className="text-xl font-semibold tracking-tight">
         {title}
