@@ -99,18 +99,18 @@ function RackUnit({ health }: { health: SystemHealth | null }) {
   const state = engineState(health);
   return (
     <div
-      className="relative w-full min-w-0 max-w-[34rem] rounded-[10px] border border-[#2c3a52] bg-gradient-to-b from-[#1c2638] via-[#121a28] to-[#0c121c] p-3 shadow-[0_1px_0_rgb(255_255_255/0.06)_inset,0_18px_40px_rgb(0_0_0/0.5)]"
+      className="kvl-copper relative w-full min-w-0 max-w-[34rem] rounded-[10px] p-3"
       role="img"
       aria-label="Call engine rack. Indicators mirror the system health below; unlit indicators are services not connected yet."
     >
       {/* rack ears */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-2 -left-2 w-2 rounded-l-[4px] border border-r-0 border-[#2c3a52] bg-[#151d2b]"
+        className="kvl-copper-deep absolute inset-y-2 -left-2 w-2 rounded-l-[4px]"
       />
       <span
         aria-hidden="true"
-        className="absolute inset-y-2 -right-2 w-2 rounded-r-[4px] border border-l-0 border-[#2c3a52] bg-[#151d2b]"
+        className="kvl-copper-deep absolute inset-y-2 -right-2 w-2 rounded-r-[4px]"
       />
       <div className="grid grid-cols-[1fr_1.5fr] items-stretch gap-3 @md:grid-cols-[1.1fr_1.6fr_auto]">
         <div className="flex flex-col justify-between py-1">
@@ -135,7 +135,7 @@ function RackUnit({ health }: { health: SystemHealth | null }) {
               backgroundColor: "#182131",
             }}
           />
-          <div className="flex flex-1 flex-col justify-between rounded-[4px] border border-[#21324a] bg-[#071419] px-2.5 py-1.5 font-mono text-[10px] leading-tight text-[#5fb7c9] shadow-[inset_0_0_12px_rgb(0_0_0/0.6)]">
+          <div className="kvl-readout flex flex-1 flex-col justify-between rounded-[4px] border border-[#21324a] bg-[#071419] px-2.5 py-1.5 font-mono text-[10px] leading-tight text-[#5fb7c9] shadow-[inset_0_0_12px_rgb(0_0_0/0.6)]">
             <span className="flex flex-wrap justify-between gap-x-2">
               <span>ENGINE</span>
               <span className="text-shell-muted">{state.screen}</span>
@@ -161,7 +161,7 @@ function RackUnit({ health }: { health: SystemHealth | null }) {
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="flex w-5 flex-col items-center justify-between rounded-[3px] border border-[#2a3648] bg-[#0f1621] py-1.5"
+              className="kvl-copper-deep flex w-5 flex-col items-center justify-between rounded-[3px] py-1.5"
             >
               <span className="block size-1.5 rounded-full bg-[#1d2735]" />
               <span className="block h-6 w-1 rounded-full bg-[#1a2331]" />
@@ -182,7 +182,7 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
   const state = engineState(health);
   return (
     <section aria-labelledby="machine-title" className="kvl-metal @container">
-      <div className="kvl-metal-screen relative grid gap-5 bg-[radial-gradient(120%_120%_at_20%_0%,#18263d_0%,#0d1626_45%,#080e19_100%)] p-4 sm:p-5 @3xl:grid-cols-[minmax(0,1fr)_17.5rem]">
+      <div className="kvl-metal-screen kvl-lead relative grid gap-5 p-4 sm:p-5 @3xl:grid-cols-[minmax(0,1fr)_17.5rem]">
         {/* Sized by the panel, not the window, so the rack never overlaps the engine list. */}
         <div className="@container min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -197,7 +197,11 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
                 Automated Calling · Intelligent Conversation · Lead Conversion
               </p>
             </div>
-            <Badge tone={state.tone} surface="shell">
+            <Badge
+              tone={state.tone}
+              surface="shell"
+              className="bg-[#16181b] shadow-[0_1px_0_rgb(255_255_255/0.35)]"
+            >
               Engine {state.label.toLowerCase()}
             </Badge>
           </div>
@@ -207,7 +211,7 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-md)] border border-shell-border bg-shell-bg/70 p-3">
+        <div className="kvl-lead-inset rounded-[var(--radius-md)] p-3">
           <div className="flex items-center justify-between gap-2 border-b border-shell-border pb-2">
             <span className="flex items-center gap-2 text-[13.5px] font-semibold">
               <Cpu size={16} aria-hidden="true" className="text-secondary" />

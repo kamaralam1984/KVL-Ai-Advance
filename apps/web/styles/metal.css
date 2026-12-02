@@ -518,3 +518,77 @@
       0 0 12px rgb(255 194 26 / 0.5);
   }
 }
+
+/* AI Calling Machine: polished lead (Pb) body and a copper (Cu) rack unit (owner swatches). */
+@layer components {
+  .kvl-metal-screen.kvl-lead {
+    background-color: #33363b !important;
+    background-image:
+      linear-gradient(
+        180deg,
+        #9a9ea5 0%,
+        #c9ccd1 4%,
+        #6b6f76 12%,
+        #3f4247 30%,
+        #2f3236 62%,
+        #3b3e43 85%,
+        #55585e 100%
+      ),
+      linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.06) 45%, transparent 60%) !important;
+    background-blend-mode: normal, screen;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      inset 0 -1px 0 rgb(0 0 0 / 0.6),
+      0 0 0 1px rgb(0 0 0 / 0.55) !important;
+    --color-shell-text: #f2f3f5;
+    --color-shell-muted: #d3d6db;
+  }
+  /* Engine list: a darker lead plate set into the body. */
+  .kvl-lead-inset {
+    background-color: #2a2c30;
+    background-image: linear-gradient(180deg, #4a4d53, #2a2c30 18%, #26282c 85%, #34363a);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      inset 0 2px 8px rgb(0 0 0 / 0.5),
+      0 0 0 1px rgb(0 0 0 / 0.5);
+  }
+  .kvl-lead-inset .border-shell-border {
+    border-color: rgb(255 255 255 / 0.14);
+  }
+
+  .kvl-copper {
+    background-color: #b8743a;
+    background-image:
+      linear-gradient(
+        180deg,
+        #f6c9a4 0%,
+        #e7a676 10%,
+        #c77d45 32%,
+        #a9622c 58%,
+        #c98a55 80%,
+        #8f4f22 100%
+      ),
+      linear-gradient(100deg, transparent 35%, rgb(255 236 220 / 0.35) 48%, transparent 60%);
+    background-blend-mode: normal, screen;
+    border: 1px solid #6e3a16;
+    box-shadow:
+      inset 0 1px 0 rgb(255 240 225 / 0.8),
+      inset 0 -2px 0 rgb(80 36 10 / 0.5),
+      0 14px 30px rgb(0 0 0 / 0.55);
+    /* Engraved dark lettering on copper (contrast ≥ 7:1 on the mid tone). */
+    --color-shell-text: #1c0b02;
+    --color-shell-muted: #3a1a06;
+  }
+  .kvl-copper-deep {
+    background-image: linear-gradient(180deg, #d99a6a, #9a5626 50%, #6e3a16);
+    border: 1px solid #5a2e10;
+  }
+  .kvl-copper-deep > span {
+    background: #4a250c !important;
+  }
+  /* The readout stays a dark display with light text. */
+  .kvl-copper .kvl-readout {
+    --color-shell-text: #eceff4;
+    --color-shell-muted: #a6aebb;
+  }
+}
