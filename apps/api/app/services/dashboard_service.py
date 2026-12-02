@@ -562,14 +562,112 @@ class HealthItem:
     available_in_phase: int | None = None
 
 
-NOT_CONFIGURED: Final[tuple[tuple[str, str, str, int], ...]] = (
-    ("voice_engine", "Voice engine", "Real-time voice pipeline not installed.", 8),
-    ("speech_to_text", "Speech-to-text", "Not installed.", 8),
-    ("text_to_speech", "Text-to-speech", "Not installed.", 8),
-    ("ai_brain", "AI Brain (LLM + knowledge)", "No model or knowledge base connected.", 9),
-    ("realtime", "Realtime events", "Arrives with live calling.", 7),
-    ("call_queue", "Call queue & workers", "Arrives with the auto-dialing engine.", 14),
-)
+WORKER_STALE: Final = timedelta(minutes=5)
+
+
+def _provider_item(
+    key: str, label: str, comp: dict[str, Any], what: str, now: datetime
+) -> HealthItem:
+    """One AI-engine component from the server's provider configuration (never assumed)."""
+    source = "Server provider configuration and live checks"
+    name = f"{comp['provider']} · {comp['model']}"
+    if not comp["configured"]:
+        return HealthItem(
+            key,
+            label,
+            "not_configured",
+            f"{what} provider key is not set on the server.",
+            source,
+            None,
+        )
+    if comp["verified"]:
+        return HealthItem(
+            key, label, "operational", f"{name} — verified by a recent live check.", source, now
+        )
+    return HealthItem(
+        key,
+        label,
+        "unknown",
+        f"{name} — key set, not verified yet. Run the live check on AI Call Machine.",
+        source,
+        now,
+    )
+
+
+def _worker_item(now: datetime) -> HealthItem:
+    """Call queue & workers: the background worker's last heartbeat."""
+    label, source = "Call queue & workers", "Background worker heartbeat"
+    try:
+        from app.db.session import get_engine
+
+        with get_engine().connect() as conn:
+            last = conn.execute(
+                text("SELECT last_seen_at FROM ops_heartbeats WHERE component = 'worker'")
+            ).scalar()
+    except Exception:
+        return HealthItem(
+            "call_queue", label, "unknown", "Heartbeat could not be read.", source, now
+        )
+    if last is None:
+        return HealthItem(
+            "call_queue", label, "unknown", "No worker heartbeat recorded yet.", source, now
+        )
+    age = now - last
+    if age > WORKER_STALE:
+        return HealthItem(
+            "call_queue",
+            label,
+            "offline",
+            f"Worker silent for {int(age.total_seconds() // 60)} min.",
+            source,
+            now,
+        )
+    return HealthItem(
+        "call_queue",
+        label,
+        "operational",
+        f"Worker ticked {int(age.total_seconds())} s ago.",
+        source,
+        now,
+    )
+
+
+def engine_health(now: datetime) -> list[HealthItem]:
+    """AI calling engine readiness from real configuration, live checks and the worker heartbeat."""
+    from app.services.voice.runtime import engine_status, local_tts
+
+    eleven = engine_status("elevenlabs")["components"]
+    local = engine_status("kvl_local")["components"]["tts"]
+    tts = eleven["tts"] if eleven["tts"]["configured"] or local_tts() is None else local
+    stt_item = _provider_item(
+        "speech_to_text", "Speech-to-text", eleven["stt"], "Speech-to-text", now
+    )
+    tts_item = _provider_item("text_to_speech", "Text-to-speech", tts, "Voice", now)
+    llm_item = _provider_item(
+        "ai_brain", "AI Brain (LLM + knowledge)", eleven["llm"], "AI model", now
+    )
+    parts = (stt_item, tts_item, llm_item)
+    source = "Speech-to-text, AI model and voice readiness"
+    if any(p.status == "not_configured" for p in parts):
+        missing = ", ".join(p.label for p in parts if p.status == "not_configured")
+        engine = HealthItem(
+            "voice_engine", "Voice engine", "not_configured", f"Needs: {missing}.", source, None
+        )
+    elif all(p.status == "operational" for p in parts):
+        engine = HealthItem(
+            "voice_engine", "Voice engine", "operational", "All components verified.", source, now
+        )
+    else:
+        engine = HealthItem(
+            "voice_engine",
+            "Voice engine",
+            "unknown",
+            "Keys set; run the live check on AI Call Machine.",
+            source,
+            now,
+        )
+    return [engine, stt_item, tts_item, llm_item, _worker_item(now)]
+
 
 _smtp_cache: dict[str, tuple[float, HealthStatus, datetime]] = {}
 _smtp_lock = threading.Lock()
@@ -663,10 +761,7 @@ def system_health() -> list[HealthItem]:
             )
         )
     items.append(_email_health())
-    items.extend(
-        HealthItem(k, label, "not_configured", detail, "Roadmap", None, available_in_phase=phase)
-        for k, label, detail, phase in NOT_CONFIGURED
-    )
+    items.extend(engine_health(now))
     return items
 
 

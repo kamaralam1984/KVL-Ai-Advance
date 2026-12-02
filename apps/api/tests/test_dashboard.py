@@ -269,17 +269,16 @@ def test_system_health_is_truthful_and_safe(auth_client: TestClient) -> None:
     assert items["data_isolation"]["status"] == "operational"
     assert items["email"]["status"] == "operational"  # memory backend in tests
     assert items["telephony"]["status"] == "not_configured"  # this workspace has no provider
-    for key in (
-        "voice_engine",
-        "speech_to_text",
-        "text_to_speech",
-        "ai_brain",
-        "realtime",
-        "call_queue",
-    ):
-        assert items[key]["status"] == "not_configured" and items[key]["available_in_phase"]
-        assert items[key]["checked_at"] is None
-    assert body["overall"] == "operational"
+    # AI engine rows come from real server configuration, never a roadmap placeholder:
+    # no provider keys in tests, so each says what is missing.
+    for key in ("voice_engine", "speech_to_text", "text_to_speech", "ai_brain"):
+        assert items[key]["status"] == "not_configured" and items[key]["checked_at"] is None
+        assert items[key]["available_in_phase"] is None
+    assert "Speech-to-text" in items["voice_engine"]["detail"]
+    assert "realtime" not in items
+    # Call queue & workers mirrors the background worker heartbeat.
+    assert items["call_queue"]["status"] in ("operational", "unknown", "offline")
+    assert body["overall"] in ("operational", "unknown", "offline")
     blob = str(body).lower()
     for secret in ("5440", "localhost", "postgres", "kvl_app", "password", "mailpit", "1025"):
         assert secret not in blob
@@ -347,3 +346,31 @@ def test_overview_is_fast(auth_client: TestClient) -> None:
         )
         timings.append(time.perf_counter() - started)
     assert sorted(timings)[2] < 0.3
+
+
+def test_engine_health_reflects_keys_checks_and_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import UTC, datetime
+
+    from app.services import dashboard_service as svc
+    from app.services.voice import runtime
+
+    now = datetime.now(UTC)
+    comp = {"provider": "deepgram", "model": "nova-3", "configured": True, "verified": False}
+    status = {"ready": True, "components": {"stt": comp, "llm": comp, "tts": comp}}
+    monkeypatch.setattr(runtime, "engine_status", lambda _p="elevenlabs": status)
+    monkeypatch.setattr(
+        svc,
+        "_worker_item",
+        lambda n: svc.HealthItem(
+            "call_queue", "Call queue & workers", "operational", "ok", "hb", n
+        ),
+    )
+    items = {i.key: i for i in svc.engine_health(now)}
+    assert items["speech_to_text"].status == "unknown"  # key set, not verified: never green
+    assert items["voice_engine"].status == "unknown"
+
+    verified = {**comp, "verified": True}
+    status["components"] = {"stt": verified, "llm": verified, "tts": verified}
+    items = {i.key: i for i in svc.engine_health(now)}
+    assert items["voice_engine"].status == "operational"
+    assert "verified" in items["ai_brain"].detail

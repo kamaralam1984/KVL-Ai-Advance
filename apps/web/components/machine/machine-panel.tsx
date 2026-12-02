@@ -1,6 +1,7 @@
 "use client";
 
 import { Cpu } from "lucide-react";
+import Link from "next/link";
 
 import { Badge, StatusIndicator } from "@/components/ui";
 import { HEALTH_LABEL, HEALTH_LED } from "@/features/dashboard/health-status";
@@ -29,6 +30,23 @@ const ENGINE_KEYS = [
 
 function byKey(health: SystemHealth | null, key: string): HealthItem | undefined {
   return health?.items.find((i) => i.key === key);
+}
+
+/** Whole-engine state from the real voice-engine and telephony checks (never assumed). */
+function engineState(health: SystemHealth | null): {
+  label: string;
+  screen: string;
+  led: "online" | "idle" | "planned" | "checking";
+  tone: "success" | "info" | "planned";
+} {
+  if (!health) return { label: "Checking", screen: "CHECKING", led: "checking", tone: "info" };
+  const voice = byKey(health, "voice_engine");
+  const tel = byKey(health, "telephony");
+  if (voice?.status === "operational" && tel?.status === "operational")
+    return { label: "Ready", screen: "READY", led: "online", tone: "success" };
+  if (!voice || voice.status === "not_configured")
+    return { label: "Not configured", screen: "NOT CONFIGURED", led: "planned", tone: "planned" };
+  return { label: "Not verified", screen: "NOT VERIFIED", led: "idle", tone: "info" };
 }
 
 function ledTone(item: HealthItem | undefined): {
@@ -78,6 +96,7 @@ function Led({
 }
 
 function RackUnit({ health }: { health: SystemHealth | null }) {
+  const state = engineState(health);
   return (
     <div
       className="relative w-full min-w-0 max-w-[34rem] rounded-[10px] border border-[#2c3a52] bg-gradient-to-b from-[#1c2638] via-[#121a28] to-[#0c121c] p-3 shadow-[0_1px_0_rgb(255_255_255/0.06)_inset,0_18px_40px_rgb(0_0_0/0.5)]"
@@ -93,7 +112,7 @@ function RackUnit({ health }: { health: SystemHealth | null }) {
         aria-hidden="true"
         className="absolute inset-y-2 -right-2 w-2 rounded-r-[4px] border border-l-0 border-[#2c3a52] bg-[#151d2b]"
       />
-      <div className="grid grid-cols-[1fr_1.5fr] items-stretch gap-3 sm:grid-cols-[1.1fr_1.6fr_auto]">
+      <div className="grid grid-cols-[1fr_1.5fr] items-stretch gap-3 @md:grid-cols-[1.1fr_1.6fr_auto]">
         <div className="flex flex-col justify-between py-1">
           <div>
             <p className="text-[13px] font-bold tracking-[0.04em] text-shell-text">KVL AI CALL</p>
@@ -119,7 +138,7 @@ function RackUnit({ health }: { health: SystemHealth | null }) {
           <div className="flex flex-1 flex-col justify-between rounded-[4px] border border-[#21324a] bg-[#071419] px-2.5 py-1.5 font-mono text-[10px] leading-tight text-[#5fb7c9] shadow-[inset_0_0_12px_rgb(0_0_0/0.6)]">
             <span className="flex flex-wrap justify-between gap-x-2">
               <span>ENGINE</span>
-              <span className="text-shell-muted">NOT INSTALLED</span>
+              <span className="text-shell-muted">{state.screen}</span>
             </span>
             <svg viewBox="0 0 160 18" className="my-1 h-4 w-full" aria-hidden="true">
               <line
@@ -138,7 +157,7 @@ function RackUnit({ health }: { health: SystemHealth | null }) {
             </span>
           </div>
         </div>
-        <div className="hidden gap-1.5 sm:flex" aria-hidden="true">
+        <div className="hidden gap-1.5 @md:flex" aria-hidden="true">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
@@ -160,11 +179,12 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
     Boolean(i),
   );
   const api = byKey(health, "api");
-  const anyEngine = engines.some((e) => e.status !== "not_configured");
+  const state = engineState(health);
   return (
-    <section aria-labelledby="machine-title" className="kvl-metal">
-      <div className="kvl-metal-screen relative grid gap-5 bg-[radial-gradient(120%_120%_at_20%_0%,#18263d_0%,#0d1626_45%,#080e19_100%)] p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
-        <div className="min-w-0">
+    <section aria-labelledby="machine-title" className="kvl-metal @container">
+      <div className="kvl-metal-screen relative grid gap-5 bg-[radial-gradient(120%_120%_at_20%_0%,#18263d_0%,#0d1626_45%,#080e19_100%)] p-4 sm:p-5 @3xl:grid-cols-[minmax(0,1fr)_17.5rem]">
+        {/* Sized by the panel, not the window, so the rack never overlaps the engine list. */}
+        <div className="@container min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2
@@ -177,12 +197,12 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
                 Automated Calling · Intelligent Conversation · Lead Conversion
               </p>
             </div>
-            <Badge tone={anyEngine ? "info" : "planned"} surface="shell">
-              {anyEngine ? "Engine partially connected" : "Engine not installed"}
+            <Badge tone={state.tone} surface="shell">
+              Engine {state.label.toLowerCase()}
             </Badge>
           </div>
           <div className="mt-4 flex items-end gap-4">
-            <DeskPhone className="hidden w-40 shrink-0 sm:block lg:hidden 2xl:block 2xl:w-48" />
+            <DeskPhone className="hidden w-40 shrink-0 @2xl:block @4xl:w-48" />
             <RackUnit health={health} />
           </div>
         </div>
@@ -194,8 +214,8 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
               Call Engine
             </span>
             <StatusIndicator
-              state={anyEngine ? "online" : "planned"}
-              label={anyEngine ? "Partially connected" : "Not installed"}
+              state={state.led}
+              label={state.label}
               labelClassName="text-xs text-shell-muted"
             />
           </div>
@@ -219,10 +239,12 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
             </li>
             {engines.map((m) => (
               <li key={m.key} className="flex items-center justify-between gap-2">
-                <span className="truncate text-shell-muted">{m.label}</span>
+                <span className="truncate text-shell-muted" title={m.detail}>
+                  {m.label}
+                </span>
                 {m.status === "not_configured" ? (
                   <span className="shrink-0 font-mono text-[11px] text-shell-muted/90">
-                    Not connected
+                    Not configured
                   </span>
                 ) : (
                   <StatusIndicator
@@ -235,7 +257,10 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
             ))}
           </ul>
           <p className="mt-3 border-t border-shell-border pt-2 text-[11.5px] leading-snug text-shell-muted">
-            Live from the system-health API. Engines that are not connected say so.
+            Live from the system-health API.{" "}
+            <Link href="/voice" className="font-medium text-secondary hover:underline">
+              Set up and run live checks
+            </Link>
           </p>
         </div>
       </div>

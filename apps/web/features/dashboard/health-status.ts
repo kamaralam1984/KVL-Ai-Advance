@@ -13,7 +13,7 @@ export const HEALTH_LABEL: Record<HealthStatus, string> = {
   operational: "Operational",
   degraded: "Degraded",
   offline: "Offline",
-  unknown: "Unknown",
+  unknown: "Not verified",
   not_configured: "Not configured",
 };
 

@@ -86,18 +86,12 @@ export function SystemHealthPanel({
                   <span className="truncate text-panel-muted" title={i.detail}>
                     {i.label}
                   </span>
-                  {i.available_in_phase ? (
-                    <span className="shrink-0 font-mono text-[11px] text-panel-muted">
-                      Not connected
-                    </span>
-                  ) : i.key === "telephony" ? (
-                    <Link
-                      href="/telephony"
-                      className="shrink-0 text-[11.5px] font-medium text-primary-ink hover:underline"
-                    >
-                      Set up
-                    </Link>
-                  ) : null}
+                  <Link
+                    href={i.key === "telephony" ? "/telephony" : "/voice"}
+                    className="shrink-0 text-[11.5px] font-medium text-primary-ink hover:underline"
+                  >
+                    Set up
+                  </Link>
                 </li>
               ))}
             </ul>
