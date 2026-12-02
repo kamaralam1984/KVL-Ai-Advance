@@ -32,11 +32,12 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
         id={id}
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute left-1/2 z-[var(--z-tooltip)] w-max max-w-64 -translate-x-1/2 rounded-[var(--radius-sm)]",
+          "pointer-events-none absolute left-1/2 z-[var(--z-tooltip)] w-max max-w-[min(16rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[var(--radius-sm)]",
           "border border-shell-border bg-shell-elevated px-2.5 py-1.5 text-xs leading-snug text-shell-text shadow-[var(--shadow-overlay)]",
-          "transition-opacity duration-[var(--duration-fast)]",
           side === "top" ? "bottom-full mb-2" : "top-full mt-2",
-          open ? "opacity-100" : "invisible opacity-0",
+          // Closed tooltips take no space, so they never widen the page on small screens.
+          // aria-describedby still reads hidden content.
+          open ? "block" : "hidden",
         )}
       >
         {content}

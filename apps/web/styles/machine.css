@@ -56,19 +56,19 @@
       /* brushed gold frame with bright light bands */
         linear-gradient(
           90deg,
-          #4a3204 0%,
+          #b8840f 0%,
           #ffd83a 7%,
-          #c48d12 14%,
-          #4a3204 22%,
-          #c48d12 31%,
+          #dba524 14%,
+          #b8840f 22%,
+          #dba524 31%,
           #fff6c8 40%,
           #ffd83a 44%,
-          #4a3204 55%,
-          #c48d12 64%,
+          #b8840f 55%,
+          #dba524 64%,
           #ffd83a 72%,
-          #4a3204 82%,
+          #b8840f 82%,
           #fff6c8 92%,
-          #c48d12 100%
+          #dba524 100%
         )
         border-box !important;
     background-color: #120d03 !important;
@@ -81,6 +81,11 @@
       inset 0 2px 10px rgb(0 0 0 / 0.85),
       0 0 18px rgb(255 194 26 / 0.35),
       0 10px 24px rgb(0 0 0 / 0.6);
+  }
+  @media (max-width: 639px) {
+    .kvl-plate {
+      border-width: 7px !important;
+    }
   }
   /* Static rim sparkles (no animation, owner request). */
   .kvl-plate::after {

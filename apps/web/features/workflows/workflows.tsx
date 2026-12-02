@@ -2,7 +2,7 @@
 
 import { Check, Copy, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Device, Readout } from "@/components/device/device";
@@ -35,7 +35,12 @@ import { EX_TONE, useStableResource, useWorkflows } from "./use-workflows";
 
 export function WorkflowsHome() {
   const { can } = useWorkflows();
-  const [tab, setTab] = useState("workflows");
+  const requested = useSearchParams()?.get("tab");
+  const [tab, setTab] = useState(
+    requested && ["workflows", "runs", "approvals", "endpoints", "inbox"].includes(requested)
+      ? requested
+      : "workflows",
+  );
   if (!can.read)
     return (
       <EmptyState

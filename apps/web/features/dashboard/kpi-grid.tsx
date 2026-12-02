@@ -168,7 +168,7 @@ export function KpiGrid({
         <>
           <ul
             aria-label="Workspace metrics"
-            className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6"
           >
             {live.map((m) => (
               <KpiCard key={m.key} m={m} period={period} />
@@ -176,7 +176,7 @@ export function KpiGrid({
           </ul>
           <ul
             aria-label="Calling metrics"
-            className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
           >
             {calling.map((m) => (
               <KpiCard key={m.key} m={m} period={period} />

@@ -71,10 +71,15 @@ function ProfilePanel() {
           )}
         </dd>
         <dt className="text-panel-muted">Member since</dt>
-        <dd>{formatDateTime(me.user.created_at)}</dd>
+        <dd>
+          {/* Server renders in UTC, the browser in local time: let the client text win. */}
+          <time dateTime={me.user.created_at} suppressHydrationWarning>
+            {formatDateTime(me.user.created_at)}
+          </time>
+        </dd>
       </dl>
       <p className="mt-3 text-xs text-panel-muted">
-        Profile editing and team roles are managed in later phases (Settings, Team).
+        Team roles are managed in Workspace settings. Editing your name isn&apos;t available yet.
       </p>
     </Panel>
   );

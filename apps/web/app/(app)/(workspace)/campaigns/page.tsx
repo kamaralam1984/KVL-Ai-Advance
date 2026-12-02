@@ -12,7 +12,7 @@ export default function Page() {
       <PageHeader
         breadcrumbs={[{ label: "Campaigns" }]}
         title="Campaign Manager"
-        description="Who to contact, why, with which approved agent, under which rules and schedule. Campaigns do not place calls until the Phase 14 dialer exists."
+        description="Who to contact, why, with which approved agent, under which rules and schedule. Approved campaigns place calls only through the auto dialer."
       />
       <Suspense fallback={<Skeleton className="h-64" />}>
         <CampaignsHome />

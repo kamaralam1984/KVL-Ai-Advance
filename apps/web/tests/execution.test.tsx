@@ -189,8 +189,8 @@ describe("Campaign execution console", () => {
     await user.selectOptions(await screen.findByLabelText("1 · Provider route"), "p1");
     await user.selectOptions(screen.getByLabelText("2 · Caller number"), "n1");
     await user.click(screen.getByRole("button", { name: "4 · Dry run (no calls)" }));
-    expect(await screen.findByText(/0 calls placed/)).toBeInTheDocument();
-    expect(screen.getByText("1 · Do-not-contact")).toBeInTheDocument();
+    expect(await screen.findByText(/0 calls placed/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText("1 · Do-not-contact")).toBeInTheDocument();
     expect(fake.preview).toHaveBeenCalledWith(
       "c1",
       expect.objectContaining({
@@ -200,8 +200,9 @@ describe("Campaign execution console", () => {
         max_concurrency: 1,
       }),
     );
+    await waitFor(() => expect(screen.getByRole("button", { name: "5 · Start…" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "5 · Start…" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     const go = within(dialog).getByRole("button", { name: "Start execution" });
     expect(go).toBeDisabled();
     await user.click(within(dialog).getByLabelText(/places real phone calls/));

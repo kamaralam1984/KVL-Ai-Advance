@@ -53,11 +53,12 @@ describe("AppShell", () => {
     expect(screen.getByRole("main")).toHaveAttribute("id", "main");
   });
 
-  it("disables future-phase header controls with a reason", () => {
+  it("links the bell to the real notifications inbox", () => {
     renderWithProviders(<AppShell>content</AppShell>);
-    const bell = screen.getByRole("button", { name: "Notifications" });
-    expect(bell).toBeDisabled();
-    expect(bell).toHaveAccessibleDescription(/later phase/);
+    expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute(
+      "href",
+      "/workflows?tab=inbox",
+    );
   });
 
   it("shows the signed-in user and account actions", async () => {

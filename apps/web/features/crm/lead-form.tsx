@@ -307,7 +307,7 @@ export function LeadForm({
             value={values.next_action_note}
             onChange={set("next_action_note")}
             maxLength={200}
-            hint="Planning only — reminders arrive with automation (Phase 17)."
+            hint="Planning only, not a reminder. Use an Automation workflow to send reminders."
           />
         </div>
       </Panel>

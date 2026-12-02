@@ -97,7 +97,7 @@ ACTION_PERMISSION: Final = {"submit": "campaigns.manage", "approve": "campaigns.
 EXECUTION_STATUS: Final = {
     "available": True,
     "phase": 14,
-    "reason": "Approved campaigns are executed from the execution console (Phase 14 auto dialer). Approval alone places no calls.",
+    "reason": "Approved campaigns are executed from the execution console (auto dialer). Approval alone places no calls.",
 }
 LIVE_RUN: Final = (
     "starting",

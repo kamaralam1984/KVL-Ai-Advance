@@ -332,7 +332,7 @@ function CreateCampaign({
       open={open}
       onClose={onClose}
       title="New campaign"
-      description="Starts as a draft. Nothing is contacted: calling arrives with the Phase 14 dialer."
+      description="Starts as a draft. Nothing is contacted until it is approved and run by the auto dialer."
     >
       <form className="flex flex-col gap-3" onSubmit={submit}>
         <Input

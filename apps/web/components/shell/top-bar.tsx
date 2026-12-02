@@ -31,7 +31,7 @@ export function Brand() {
         <span className="block text-[15px] font-bold tracking-[0.02em] text-shell-text">
           KVL AI CALL
         </span>
-        <span className="mt-0.5 block text-[10.5px] text-shell-muted">
+        <span className="mt-0.5 hidden text-[10.5px] text-shell-muted sm:block">
           AI Calling · CRM · Automation
         </span>
       </span>
@@ -84,11 +84,14 @@ export function TopBar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <IconButton
-            label="Notifications"
-            icon={<Bell size={18} />}
-            disabledReason="Notifications are delivered in a later phase"
-          />
+          <Link
+            href="/workflows?tab=inbox"
+            aria-label="Notifications"
+            title="Notifications"
+            className="inline-flex size-9 items-center justify-center rounded-[var(--radius-sm)] text-shell-muted hover:bg-shell-elevated hover:text-shell-text"
+          >
+            <Bell size={18} aria-hidden="true" />
+          </Link>
           <HelpMenu />
           <UserMenu />
         </div>

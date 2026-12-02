@@ -8,14 +8,14 @@
 @layer components {
   .kvl-metal {
     /* finish palette (gold default) */
-    --m-dark: #4a3204;
-    --m-mid: #c48d12;
+    --m-dark: #b8840f;
+    --m-mid: #dba524;
     --m-bright: #ffd83a;
     --m-hot: #fff6c8;
     --m-glow: #ffc21a;
     --m-rim-a: #fff3b0;
     --m-rim-b: #b07a12;
-    --m-rim-c: #4a3005;
+    --m-rim-c: #9a6a10;
     --m-screen: #0d0902;
     --m-accent: #ffd659;
     --m-sun: 0;
@@ -63,11 +63,12 @@
           var(--m-rim-c) 100%
         )
         border-box;
-    background-color: var(--m-dark);
+    /* Solid fallback under the metal layers (what contrast checkers blend against). */
+    background-color: #120d03;
     box-shadow:
       0 0 0 1px rgb(0 0 0 / 0.85),
       inset 0 0 0 1px rgb(255 255 255 / 0.35),
-      inset 0 0 18px rgb(0 0 0 / 0.55),
+      inset 0 0 8px rgb(0 0 0 / 0.2),
       0 0 22px color-mix(in srgb, var(--m-glow) 35%, transparent),
       0 12px 28px rgb(0 0 0 / 0.6);
     color: #f6f7f9;
@@ -202,6 +203,8 @@
     filter: drop-shadow(0 0 4px var(--m-glow));
   }
   .kvl-metal-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
     background-color: #07080a;
     border-radius: 8px;
     padding: 3px 10px;
@@ -426,7 +429,12 @@
     --color-shell-muted: #e6e9ee;
   }
   .kvl-top-chrome > div {
-    padding-inline: 26px !important;
+    padding-inline: 18px !important;
+  }
+  @media (min-width: 1024px) {
+    .kvl-top-chrome > div {
+      padding-inline: 26px !important;
+    }
   }
   .kvl-top-chrome,
   .kvl-top-chrome a,

@@ -1021,10 +1021,7 @@ function AttemptsTab({ cfg, setC, ro }: TabP) {
   const r = cfg.rules;
   return (
     <div className="flex flex-col gap-4">
-      <Device
-        title="Attempt policy"
-        subtitle="Stored now, enforced by the Phase 14 dialer · never unlimited"
-      >
+      <Device title="Attempt policy" subtitle="Enforced by the auto dialer · never unlimited">
         <div className="flex flex-wrap justify-center gap-x-8 gap-y-4">
           <Knob
             label="Max attempts"
@@ -1349,7 +1346,8 @@ function ReviewTab({
           </div>
           <p className="mt-2 text-xs text-panel-muted">
             Approval applies to the validated version and audience snapshot. Any material change
-            withdraws it. Scheduling stores the plan only: no calls are placed before Phase 14.
+            withdraws it. Scheduling stores the plan; calls are placed only when the auto dialer
+            runs it from the execution console.
           </p>
         </Panel>
         <Panel title="Approval history">
@@ -1407,7 +1405,7 @@ function MonitorTab({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
       <Panel title="Execution">
-        <Device title="Execution" subtitle="Auto dialer (Phase 14)">
+        <Device title="Execution" subtitle="Auto dialer">
           <div className="grid grid-cols-2 gap-2">
             <Readout
               label="Campaign"

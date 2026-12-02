@@ -98,7 +98,8 @@ export function CrmOverview() {
             ) : null}
             <p className="text-xs text-panel-muted">
               Call leads one at a time from the Dialer; every call is checked for consent and
-              do-not-contact first. Campaign calling arrives in a later phase.
+              do-not-contact first. Campaign calling runs through Campaign Manager and the auto
+              dialer.
             </p>
           </div>
         </Panel>

@@ -619,28 +619,31 @@ export function LeadTable() {
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={12}>
-                    <EmptyState
-                      title={
-                        query.toString().replace(/(^|&)(sort|direction|page)=[^&]*/g, "")
-                          ? "No leads match these filters"
-                          : "No leads yet"
-                      }
-                      description={
-                        canTenant("crm.leads.create")
-                          ? "Create a lead or import a CSV/XLSX file to get started."
-                          : undefined
-                      }
-                      action={
-                        canTenant("crm.leads.import") ? (
-                          <Link
-                            href="/crm/import"
-                            className="text-sm font-medium text-primary underline"
-                          >
-                            Import leads
-                          </Link>
-                        ) : undefined
-                      }
-                    />
+                    {/* Stays in view while the wide table scrolls sideways on phones. */}
+                    <div className="sticky left-0 max-w-[calc(100vw-3rem)]">
+                      <EmptyState
+                        title={
+                          query.toString().replace(/(^|&)(sort|direction|page)=[^&]*/g, "")
+                            ? "No leads match these filters"
+                            : "No leads yet"
+                        }
+                        description={
+                          canTenant("crm.leads.create")
+                            ? "Create a lead or import a CSV/XLSX file to get started."
+                            : undefined
+                        }
+                        action={
+                          canTenant("crm.leads.import") ? (
+                            <Link
+                              href="/crm/import"
+                              className="text-sm font-medium text-primary underline"
+                            >
+                              Import leads
+                            </Link>
+                          ) : undefined
+                        }
+                      />
+                    </div>
                   </td>
                 </tr>
               ) : (
