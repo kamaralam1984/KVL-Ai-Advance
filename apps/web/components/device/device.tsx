@@ -49,16 +49,14 @@ export function Device({
     <section
       aria-label={title}
       style={SKIN}
-      className={`rounded-[14px] border border-[var(--dev-border)] bg-[var(--dev-bg)] p-1.5 text-[var(--dev-text)] shadow-[0_10px_30px_rgba(0,0,0,.35)] ${className}`}
+      className={`kvl-metal flex min-w-0 flex-col text-[var(--dev-text)] ${className}`}
     >
-      <div className="rounded-[10px] bg-[var(--dev-face)] bg-[linear-gradient(180deg,rgba(255,255,255,.035),transparent_40%)] p-4">
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-extrabold tracking-[0.22em] uppercase">{title}</h3>
-            {subtitle ? <p className="text-[11px] text-[var(--dev-muted)]">{subtitle}</p> : null}
-          </div>
-          {status}
-        </header>
+      <header className="kvl-metal-head flex flex-wrap items-center justify-between gap-2">
+        <h3 className="kvl-metal-tab">{title}</h3>
+        {status ? <div className="kvl-metal-actions">{status}</div> : null}
+      </header>
+      <div className="kvl-metal-screen flex-1 p-4">
+        {subtitle ? <p className="mb-4 text-[11px] text-[var(--dev-muted)]">{subtitle}</p> : null}
         {children}
       </div>
     </section>

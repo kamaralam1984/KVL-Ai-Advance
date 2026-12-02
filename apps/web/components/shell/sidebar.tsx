@@ -22,7 +22,7 @@ export function SidebarNav({
 }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Modules" className={cn("flex flex-col gap-0.5", collapsed ? "p-2" : "p-3")}>
+    <nav aria-label="Modules" className={cn("flex flex-col gap-1", collapsed ? "p-2" : "p-3")}>
       {pick(SIDEBAR_SLUGS).map((m) => (
         <NavItem
           key={m.slug}
@@ -54,7 +54,7 @@ export function Sidebar() {
       aria-label="Primary"
       data-collapsed={collapsed || undefined}
       className={cn(
-        "kvl-casing kvl-rail sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col border-r border-shell-border bg-shell-surface lg:flex",
+        "kvl-side-maroon sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col lg:flex",
         "motion-safe:transition-[width] motion-safe:duration-[var(--duration-base)]",
         collapsed ? "w-[4.25rem]" : "w-[16.5rem]",
       )}

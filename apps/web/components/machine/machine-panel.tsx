@@ -80,7 +80,7 @@ function Led({
 function RackUnit({ health }: { health: SystemHealth | null }) {
   return (
     <div
-      className="relative w-full max-w-[34rem] rounded-[10px] border border-[#2c3a52] bg-gradient-to-b from-[#1c2638] via-[#121a28] to-[#0c121c] p-3 shadow-[0_1px_0_rgb(255_255_255/0.06)_inset,0_18px_40px_rgb(0_0_0/0.5)]"
+      className="relative w-full min-w-0 max-w-[34rem] rounded-[10px] border border-[#2c3a52] bg-gradient-to-b from-[#1c2638] via-[#121a28] to-[#0c121c] p-3 shadow-[0_1px_0_rgb(255_255_255/0.06)_inset,0_18px_40px_rgb(0_0_0/0.5)]"
       role="img"
       aria-label="Call engine rack. Indicators mirror the system health below; unlit indicators are services not connected yet."
     >
@@ -162,16 +162,8 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
   const api = byKey(health, "api");
   const anyEngine = engines.some((e) => e.status !== "not_configured");
   return (
-    <section
-      aria-labelledby="machine-title"
-      className="relative overflow-hidden rounded-[var(--radius-lg)] border border-shell-border bg-[radial-gradient(120%_120%_at_20%_0%,#18263d_0%,#0d1626_45%,#080e19_100%)] shadow-[var(--shadow-shell)]"
-    >
-      {/* desk surface */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1a1510]/70 via-[#14110d]/30 to-transparent"
-      />
-      <div className="relative grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+    <section aria-labelledby="machine-title" className="kvl-metal">
+      <div className="kvl-metal-screen relative grid gap-5 bg-[radial-gradient(120%_120%_at_20%_0%,#18263d_0%,#0d1626_45%,#080e19_100%)] p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -190,7 +182,7 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
             </Badge>
           </div>
           <div className="mt-4 flex items-end gap-4">
-            <DeskPhone className="hidden w-40 shrink-0 sm:block md:w-48" />
+            <DeskPhone className="hidden w-40 shrink-0 sm:block lg:hidden 2xl:block 2xl:w-48" />
             <RackUnit health={health} />
           </div>
         </div>
@@ -230,7 +222,7 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
                 <span className="truncate text-shell-muted">{m.label}</span>
                 {m.status === "not_configured" ? (
                   <span className="shrink-0 font-mono text-[11px] text-shell-muted/90">
-                    Phase {m.available_in_phase}
+                    Not connected
                   </span>
                 ) : (
                   <StatusIndicator
@@ -243,7 +235,7 @@ export function MachinePanel({ health }: { health: SystemHealth | null }) {
             ))}
           </ul>
           <p className="mt-3 border-t border-shell-border pt-2 text-[11.5px] leading-snug text-shell-muted">
-            Live from the system-health API. Engines show the phase that connects them.
+            Live from the system-health API. Engines that are not connected say so.
           </p>
         </div>
       </div>

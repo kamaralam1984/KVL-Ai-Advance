@@ -159,7 +159,7 @@ def live_calls(ctx: TenantContext = Depends(reader)) -> LiveCallsResponse:
 def campaigns(ctx: TenantContext = Depends(reader)) -> UnavailableWidget:
     del ctx
     return UnavailableWidget(
-        reason="Campaigns are not available yet. Running campaigns and their progress appear here.",
+        reason="Open Campaign Manager for running campaigns and their progress.",
         available_in_phase=13,
         generated_at=datetime.now(UTC),
     )

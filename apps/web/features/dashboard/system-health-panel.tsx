@@ -28,6 +28,7 @@ export function SystemHealthPanel({
   const pending = health?.items.filter((i) => i.status === "not_configured") ?? [];
   return (
     <Panel
+      finish="gold"
       title="System health"
       icon={<Server size={16} />}
       actions={<UpdatedAt at={updatedAt} stale={stale} />}
@@ -87,7 +88,7 @@ export function SystemHealthPanel({
                   </span>
                   {i.available_in_phase ? (
                     <span className="shrink-0 font-mono text-[11px] text-panel-muted">
-                      Phase {i.available_in_phase}
+                      Not connected
                     </span>
                   ) : i.key === "telephony" ? (
                     <Link

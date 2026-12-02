@@ -1,10 +1,10 @@
 "use client";
 
 import { Megaphone, Radio } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Badge, ErrorState, Panel, Skeleton, TableShell } from "@/components/ui";
-import Link from "next/link";
 
 import { CallStatusChip } from "@/features/telephony/chips";
 import type { LiveCalls, UnavailableWidget } from "@/lib/api/contracts";
@@ -105,13 +105,15 @@ export function CampaignOverviewPanel(props: {
       title="Campaigns"
       icon={<Megaphone size={16} />}
       actions={
-        props.data ? <Badge tone="planned">Phase {props.data.available_in_phase}</Badge> : null
+        <Link href="/campaigns" className="text-xs font-medium text-primary-ink hover:underline">
+          Campaign Manager
+        </Link>
       }
     >
       <Unavailable {...props}>
         <div className="flex flex-col items-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-panel-border px-4 py-6 text-center">
-          <p className="text-sm font-medium">No campaigns</p>
-          <p className="text-xs text-panel-muted">Campaign progress is never simulated.</p>
+          <p className="text-sm font-medium">Campaign progress lives in Campaign Manager</p>
+          <p className="text-xs text-panel-muted">Progress is never simulated.</p>
         </div>
       </Unavailable>
     </Panel>

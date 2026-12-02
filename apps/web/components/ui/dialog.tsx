@@ -65,33 +65,38 @@ export function Dialog({
         if (e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius-lg)] border border-panel-border bg-panel-surface p-0 text-panel-text",
-        "shadow-[0_0_0_1px_rgba(243,198,77,.55),inset_0_1px_0_rgba(255,255,255,.08),var(--shadow-overlay)]",
+        "m-auto w-[min(34rem,calc(100vw-1rem))] max-w-none border-0 bg-transparent p-2 text-panel-text",
         className,
       )}
     >
       {open ? (
-        <div className="flex flex-col">
-          <header className="flex items-start justify-between gap-4 border-b border-panel-border px-5 py-4">
-            <div>
-              <h2 id="kvl-dialog-title" className="text-base font-semibold">
-                {title}
-              </h2>
-              {description ? <p className="mt-1 text-sm text-panel-muted">{description}</p> : null}
+        <div className="kvl-metal kvl-metal-silver flex flex-col shadow-[var(--shadow-overlay)]">
+          <header className="kvl-metal-head flex items-start justify-between gap-3">
+            <h2 id="kvl-dialog-title" className="kvl-metal-tab min-w-0">
+              {title}
+            </h2>
+            <div className="kvl-metal-actions mt-1 !p-0.5">
+              <IconButton
+                tone="panel"
+                label="Close dialog"
+                icon={<X size={18} />}
+                onClick={onClose}
+              />
             </div>
-            <IconButton
-              tone="panel"
-              label="Close dialog"
-              icon={<X size={18} />}
-              onClick={onClose}
-            />
           </header>
-          <div className="px-5 py-4 text-sm">{children}</div>
-          {footer ? (
-            <footer className="flex justify-end gap-2 border-t border-panel-border bg-panel-sunken px-5 py-3">
-              {footer}
-            </footer>
-          ) : null}
+          <div className="kvl-metal-screen">
+            {description ? (
+              <p className="border-b border-panel-border px-5 py-3 text-sm text-panel-muted">
+                {description}
+              </p>
+            ) : null}
+            <div className="px-5 py-4 text-sm">{children}</div>
+            {footer ? (
+              <footer className="flex justify-end gap-2 rounded-b-[8px] border-t border-panel-border bg-black/30 px-5 py-3">
+                {footer}
+              </footer>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </dialog>

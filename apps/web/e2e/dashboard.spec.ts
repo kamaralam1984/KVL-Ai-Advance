@@ -59,7 +59,10 @@ test("quick actions navigate to real destinations", async ({ page }) => {
     "href",
     "/dialer",
   );
-  await expect(actions.getByRole("button", { name: /Train AI Brain/ })).toBeDisabled();
+  await expect(actions.getByRole("link", { name: /Train AI Brain/ })).toHaveAttribute(
+    "href",
+    "/knowledge",
+  );
   await actions.getByRole("link", { name: /Invite team member/ }).click();
   await expect(page).toHaveURL(/\/workspace\/settings\?tab=invitations$/);
   await expect(page.getByRole("tab", { name: "Invitations", selected: true })).toBeVisible();

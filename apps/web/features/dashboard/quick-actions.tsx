@@ -17,16 +17,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { Button, Panel } from "@/components/ui";
+import { Panel } from "@/components/ui";
 import { useAuth } from "@/features/auth/auth-provider";
 
 interface Action {
   label: string;
   icon: LucideIcon;
-  href?: string;
+  href: string;
   /** Workspace permission required (checked again by the API). */
   perm?: string;
-  phase?: number;
 }
 
 const ACTIONS: Action[] = [
@@ -58,9 +57,9 @@ const ACTIONS: Action[] = [
     perm: "telephony.providers.manage",
   },
   { label: "Open dialer", icon: Phone, href: "/dialer", perm: "dialer.view" },
-  { label: "Train AI Brain", icon: Brain, phase: 9 },
-  { label: "Create AI agent", icon: Bot, phase: 10 },
-  { label: "Create campaign", icon: Megaphone, phase: 13 },
+  { label: "Train AI Brain", icon: Brain, href: "/knowledge", perm: "kb.manage" },
+  { label: "Create AI agent", icon: Bot, href: "/agents", perm: "agents.manage" },
+  { label: "Create campaign", icon: Megaphone, href: "/campaigns", perm: "campaigns.manage" },
 ];
 
 const tile =
@@ -68,7 +67,7 @@ const tile =
 
 export function QuickActionsPanel() {
   const { canTenant } = useAuth();
-  // Hidden when the role lacks permission; shown-but-disabled when the module isn't built.
+  // Hidden when the role lacks permission (the API checks again).
   const visible = ACTIONS.filter((a) => !a.perm || canTenant(a.perm));
   return (
     <Panel title="Quick actions" icon={<Zap size={16} />}>
@@ -77,27 +76,13 @@ export function QuickActionsPanel() {
           const Icon = a.icon;
           return (
             <li key={a.label}>
-              {a.href ? (
-                <Link
-                  href={a.href}
-                  className={`${tile} border-panel-border hover:border-primary/50 hover:bg-primary/5`}
-                >
-                  <Icon size={16} aria-hidden="true" className="shrink-0 text-primary" />
-                  {a.label}
-                </Link>
-              ) : (
-                <Button
-                  variant="secondary"
-                  className={`${tile} w-full justify-start border-dashed font-medium`}
-                  disabledReason={`${a.label} arrives in Phase ${a.phase}`}
-                  leadingIcon={<Icon size={16} aria-hidden="true" className="text-panel-muted" />}
-                >
-                  <span className="truncate">{a.label}</span>
-                  <span className="ml-auto font-mono text-[10.5px] text-panel-muted">
-                    P{a.phase}
-                  </span>
-                </Button>
-              )}
+              <Link
+                href={a.href}
+                className={`${tile} border-panel-border hover:border-primary/50 hover:bg-primary/5`}
+              >
+                <Icon size={16} aria-hidden="true" className="shrink-0 text-primary" />
+                {a.label}
+              </Link>
             </li>
           );
         })}

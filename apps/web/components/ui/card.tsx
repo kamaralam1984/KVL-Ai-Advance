@@ -10,6 +10,8 @@ export interface PanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   surface?: "panel" | "shell";
   bodyClassName?: string;
   headingLevel?: "h2" | "h3";
+  /** Polished metal plate finish (owner reference panels). */
+  finish?: "gold" | "chrome" | "blue" | "maroon" | "silver";
 }
 
 /** Primary content container. Light ("panel") or dark ("shell") surface. */
@@ -21,10 +23,41 @@ export function Panel({
   className,
   bodyClassName,
   headingLevel: H = "h2",
+  finish = surface === "panel" ? "gold" : undefined,
   children,
   ...rest
 }: PanelProps) {
   const isPanel = surface === "panel";
+  if (finish) {
+    return (
+      <section
+        className={cn(
+          "kvl-metal flex min-w-0 flex-col",
+          finish !== "gold" && `kvl-metal-${finish}`,
+          className,
+        )}
+        data-finish={finish}
+        {...rest}
+      >
+        {title ? (
+          <header className="kvl-metal-head flex items-center justify-between gap-3">
+            <H className="kvl-metal-tab flex min-w-0 items-center gap-2">
+              {icon ? <span aria-hidden="true">{icon}</span> : null}
+              <span className="truncate">{title}</span>
+            </H>
+            {actions ? (
+              <div className="kvl-metal-actions flex shrink-0 items-center gap-2 text-panel-text">
+                {actions}
+              </div>
+            ) : null}
+          </header>
+        ) : null}
+        <div className={cn("kvl-metal-screen flex-1 p-4 text-panel-text", bodyClassName)}>
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       className={cn(

@@ -300,7 +300,7 @@ describe("Control Center", () => {
     mockDashboard();
     renderWithProviders(<ControlCenterPage />);
     expect(await screen.findByText("No calls in progress")).toBeInTheDocument();
-    expect(screen.getByText("No campaigns")).toBeInTheDocument();
+    expect(screen.getByText("Campaign progress lives in Campaign Manager")).toBeInTheDocument();
   });
 
   it("lists real in-flight calls with masked numbers", async () => {
@@ -351,11 +351,10 @@ describe("Control Center", () => {
       "href",
       "/account/security",
     );
-    // Phase 7: the dialer is built, so it's hidden (not disabled) without dialer access.
+    // Built modules are hidden (not disabled) without the permission.
     expect(within(panel).queryByRole("link", { name: /Open dialer/ })).not.toBeInTheDocument();
-    const brain = within(panel).getByRole("button", { name: /Train AI Brain/ });
-    expect(brain).toBeDisabled();
-    expect(brain).toHaveAccessibleDescription(/Phase 9/);
+    expect(within(panel).queryByRole("link", { name: /Train AI Brain/ })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("owners get the invite shortcut deep-linking to the right tab", async () => {

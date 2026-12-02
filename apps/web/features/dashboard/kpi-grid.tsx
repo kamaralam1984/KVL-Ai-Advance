@@ -77,8 +77,8 @@ function KpiCard({ m, period }: { m: Metric; period: string }) {
   return (
     <li
       className={cn(
-        "flex min-w-0 items-start gap-3 rounded-[var(--radius-lg)] border bg-panel-surface p-3 text-panel-text shadow-[var(--shadow-panel)]",
-        muted ? "border-dashed border-panel-border" : "border-panel-border",
+        "kvl-plate flex min-w-0 items-start gap-3 rounded-[var(--radius-lg)] border bg-panel-surface p-3 text-panel-text",
+        muted && "opacity-90",
       )}
     >
       <span

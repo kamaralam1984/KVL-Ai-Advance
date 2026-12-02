@@ -43,7 +43,7 @@ export function TopBar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className="kvl-casing sticky top-0 z-[var(--z-header)] h-14 border-b border-shell-border bg-shell-surface">
+    <header className="kvl-top-chrome sticky top-0 z-[var(--z-header)] h-14">
       <div className="flex h-full items-center gap-3 px-3 sm:px-4">
         <IconButton
           className="lg:hidden"
