@@ -6,7 +6,8 @@ import type { CSSProperties, ReactNode } from "react";
  * Hardware-style "device" skin. It is always dark, like studio gear, in both themes.
  * Colours are local custom properties so knobs, meters and readouts share one palette.
  */
-const SKIN: CSSProperties & Record<`--${string}`, string> = {
+/** Device colour variables; apply to any container to use device controls inside it. */
+export const DEVICE_SKIN: CSSProperties & Record<`--${string}`, string> = {
   "--dev-bg": "#15171c",
   "--dev-face": "#1c1f26",
   "--dev-well": "#0e1014",
@@ -48,7 +49,7 @@ export function Device({
   return (
     <section
       aria-label={title}
-      style={SKIN}
+      style={DEVICE_SKIN}
       className={`kvl-metal flex min-w-0 flex-col text-[var(--dev-text)] ${className}`}
     >
       <header className="kvl-metal-head flex flex-wrap items-center justify-between gap-2">
@@ -73,7 +74,7 @@ export function DeviceStrip({
 }) {
   return (
     <div
-      style={SKIN}
+      style={DEVICE_SKIN}
       className={`rounded-[10px] border border-[var(--dev-border)] bg-[var(--dev-face)] p-2.5 text-[var(--dev-text)] ${className}`}
     >
       {children}

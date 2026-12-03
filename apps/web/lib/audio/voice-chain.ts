@@ -1,8 +1,10 @@
 /**
  * Voice Lab signal chain (Web Audio, all in the browser; nothing is uploaded).
  *
- *   mic → input gain → [inA] → pitch shifter → 5-band EQ → warmth (waveshaper)
- *       → compressor → makeup → dry/room (convolver) → volume → [outA]
+ *   mic → input gain → [inA] → pitch shifter → 5-band EQ
+ *       → character (body, soft/hard tilt + top roll-off, de-ess, phone band)
+ *       → warmth (waveshaper) → compressor → makeup
+ *       → effects (dry + doubler/chorus + echo) → dry/room (convolver) → volume → [outA]
  *       → speakers (only when monitoring) and → recorder destination
  *
  * Every control maps to a real node parameter; the analysers feed every meter.
@@ -33,6 +35,8 @@ export interface VoiceChain {
   warmth: WaveShaperNode;
   compressor: DynamicsCompressorNode;
   makeup: GainNode;
+  character: CharacterNodes;
+  effects: EffectNodes;
   dry: GainNode;
   wet: GainNode;
   volume: GainNode;
@@ -44,7 +48,64 @@ export interface VoiceChain {
   original: MediaStreamAudioDestinationNode;
 }
 
+export interface CharacterNodes {
+  body: BiquadFilterNode;
+  tilt: BiquadFilterNode;
+  rolloff: BiquadFilterNode;
+  deess: BiquadFilterNode;
+  phoneLow: BiquadFilterNode;
+  phoneHigh: BiquadFilterNode;
+}
+
+export interface EffectNodes {
+  doubleDelay: DelayNode;
+  doubleMix: GainNode;
+  echoDelay: DelayNode;
+  echoFeedback: GainNode;
+  echoMix: GainNode;
+}
+
 export const dbToGain = (db: number) => Math.pow(10, db / 20);
+
+/** Transparent edges used when a band-limit is switched off. */
+const OPEN_LOW_HZ = 20;
+const OPEN_HIGH_HZ = 20000;
+
+/**
+ * Voice character → real filter settings.
+ * - tone −100 (soft) … +100 (hard): a high shelf at 2.5 kHz (±8 dB); the soft side also
+ *   rolls the top end off (down to ~6 kHz) so the voice sounds rounder.
+ * - body −100 … +100: chest resonance at 180 Hz (±6 dB).
+ * - deess 0 … 100: a static cut at 6.5 kHz (up to −10 dB) for sharp "s" sounds.
+ * - phone: telephone band (300–3400 Hz) to hear how the voice lands on a call.
+ */
+export function characterSettings(c: {
+  tone: number;
+  body: number;
+  deess: number;
+  phone: boolean;
+}) {
+  const tone = Math.max(-100, Math.min(100, c.tone)) / 100;
+  return {
+    bodyDb: (Math.max(-100, Math.min(100, c.body)) / 100) * 6,
+    tiltDb: tone * 8,
+    rolloffHz: tone < 0 ? Math.round(OPEN_HIGH_HZ * Math.pow(2, tone * 1.75)) : OPEN_HIGH_HZ,
+    deessDb: -(Math.max(0, Math.min(100, c.deess)) / 100) * 10,
+    phoneLowHz: c.phone ? 300 : OPEN_LOW_HZ,
+    phoneHighHz: c.phone ? 3400 : OPEN_HIGH_HZ,
+  };
+}
+
+/** Effects → real node settings (mix levels 0..1, echo time in seconds). */
+export function effectSettings(e: { double: number; echo: number; echoMs: number }) {
+  return {
+    doubleMix: (Math.max(0, Math.min(100, e.double)) / 100) * 0.8,
+    echoMix: (Math.max(0, Math.min(100, e.echo)) / 100) * 0.7,
+    echoSeconds: Math.max(0.06, Math.min(0.9, e.echoMs / 1000)),
+    // Feedback rises with the mix but stays well below 1, so echoes always die away.
+    echoFeedback: 0.25 + (Math.max(0, Math.min(100, e.echo)) / 100) * 0.3,
+  };
+}
 
 /** Soft-clip curve: `amount` 0 = linear (bypass), 1 = strong tube-like saturation. */
 export function warmthCurve(amount: number, n = 2048): Float32Array {
@@ -82,7 +143,10 @@ export function roomImpulse(ctx: BaseAudioContext, seconds = 1.6, decay = 3): Au
 }
 
 export async function createVoiceChain(stream: MediaStream): Promise<VoiceChain> {
-  const ctx = new AudioContext();
+  // "balanced" gives the audio thread a slightly larger buffer than "interactive", which
+  // prevents dropouts (the voice cutting in and out) on slower laptops while keeping the
+  // monitor delay small.
+  const ctx = new AudioContext({ latencyHint: "balanced" });
   const src = ctx.createMediaStreamSource(stream);
   const input = ctx.createGain();
   const shifter = await createPitchShifter(ctx);
@@ -94,11 +158,48 @@ export async function createVoiceChain(stream: MediaStream): Promise<VoiceChain>
     f.gain.value = 0;
     return f;
   });
+  const filter = (type: BiquadFilterType, hz: number, q: number) => {
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = hz;
+    f.Q.value = q;
+    f.gain.value = 0;
+    return f;
+  };
+  const character: CharacterNodes = {
+    body: filter("peaking", 180, 0.9),
+    tilt: filter("highshelf", 2500, 0.7),
+    rolloff: filter("lowpass", OPEN_HIGH_HZ, 0.5),
+    deess: filter("peaking", 6500, 2),
+    phoneLow: filter("highpass", OPEN_LOW_HZ, 0.7),
+    phoneHigh: filter("lowpass", OPEN_HIGH_HZ, 0.7),
+  };
   const warmth = ctx.createWaveShaper();
   warmth.curve = warmthCurve(0) as Float32Array<ArrayBuffer>;
   warmth.oversample = "2x";
   const compressor = ctx.createDynamicsCompressor();
   const makeup = ctx.createGain();
+  // Effects: the dry signal plus a doubler (short delay swept by a slow LFO = chorus) and
+  // an echo (delay with damped feedback). Both mixes start at 0 (off).
+  const fxOut = ctx.createGain();
+  const doubleDelay = ctx.createDelay(0.1);
+  doubleDelay.delayTime.value = 0.018;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.8;
+  const lfoDepth = ctx.createGain();
+  lfoDepth.gain.value = 0.004;
+  lfo.connect(lfoDepth).connect(doubleDelay.delayTime);
+  lfo.start();
+  const doubleMix = ctx.createGain();
+  doubleMix.gain.value = 0;
+  const echoDelay = ctx.createDelay(1);
+  echoDelay.delayTime.value = 0.28;
+  const echoDamp = filter("lowpass", 3500, 0.7);
+  const echoFeedback = ctx.createGain();
+  echoFeedback.gain.value = 0.3;
+  const echoMix = ctx.createGain();
+  echoMix.gain.value = 0;
+  const effects: EffectNodes = { doubleDelay, doubleMix, echoDelay, echoFeedback, echoMix };
   const dry = ctx.createGain();
   const wet = ctx.createGain();
   wet.gain.value = 0;
@@ -116,9 +217,23 @@ export async function createVoiceChain(stream: MediaStream): Promise<VoiceChain>
   input.connect(original);
   let node: AudioNode = input.connect(shifter);
   for (const f of eq) node = node.connect(f);
+  for (const f of [
+    character.body,
+    character.tilt,
+    character.rolloff,
+    character.deess,
+    character.phoneLow,
+    character.phoneHigh,
+  ])
+    node = node.connect(f);
   node.connect(warmth).connect(compressor).connect(makeup);
-  makeup.connect(dry).connect(volume);
-  makeup.connect(reverb).connect(wet).connect(volume);
+  makeup.connect(fxOut);
+  makeup.connect(doubleDelay).connect(doubleMix).connect(fxOut);
+  makeup.connect(echoDelay);
+  echoDelay.connect(echoDamp).connect(echoFeedback).connect(echoDelay);
+  echoDelay.connect(echoMix).connect(fxOut);
+  fxOut.connect(dry).connect(volume);
+  fxOut.connect(reverb).connect(wet).connect(volume);
   volume.connect(outA);
   volume.connect(processed);
   return {
@@ -130,6 +245,8 @@ export async function createVoiceChain(stream: MediaStream): Promise<VoiceChain>
     warmth,
     compressor,
     makeup,
+    character,
+    effects,
     dry,
     wet,
     volume,

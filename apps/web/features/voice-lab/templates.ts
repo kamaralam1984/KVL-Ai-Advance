@@ -9,6 +9,10 @@ export interface VoiceSettings {
   compression: number; // 0..100 %
   room: number; // 0..100 % wet
   autotune: { on: boolean; key: number; scale: ScaleKey; speed: number };
+  /** Voice character: soft↔hard tone, body, de-ess, phone band (see characterSettings). */
+  character: { tone: number; body: number; deess: number; phone: boolean };
+  /** Doubler (several voices at once) and echo (see effectSettings). */
+  effects: { double: number; echo: number; echoMs: number };
 }
 
 export interface VoiceTemplate {
@@ -21,6 +25,20 @@ export interface VoiceTemplate {
 
 const FLAT: VoiceSettings["eq"] = { low: 0, lowmid: 0, mid: 0, presence: 0, air: 0 };
 const AT_OFF: VoiceSettings["autotune"] = { on: false, key: 0, scale: "chromatic", speed: 40 };
+const NEUTRAL: VoiceSettings["character"] = { tone: 0, body: 0, deess: 0, phone: false };
+const FX_OFF: VoiceSettings["effects"] = { double: 0, echo: 0, echoMs: 280 };
+
+/** Fills in sections a template (or an older saved one) does not have. */
+export function withDefaults(s: Partial<VoiceSettings>): VoiceSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...s,
+    eq: { ...FLAT, ...(s.eq ?? {}) },
+    autotune: { ...AT_OFF, ...(s.autotune ?? {}) },
+    character: { ...NEUTRAL, ...(s.character ?? {}) },
+    effects: { ...FX_OFF, ...(s.effects ?? {}) },
+  };
+}
 
 export const DEFAULT_SETTINGS: VoiceSettings = {
   pitch: 0,
@@ -29,24 +47,21 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   compression: 0,
   room: 0,
   autotune: AT_OFF,
+  character: NEUTRAL,
+  effects: FX_OFF,
 };
 
-const t = (
-  id: string,
-  name: string,
-  description: string,
-  s: Partial<VoiceSettings>,
-): VoiceTemplate => ({
+type TemplateInput = Omit<Partial<VoiceSettings>, "character" | "effects"> & {
+  character?: Partial<VoiceSettings["character"]>;
+  effects?: Partial<VoiceSettings["effects"]>;
+};
+
+const t = (id: string, name: string, description: string, s: TemplateInput): VoiceTemplate => ({
   id,
   name,
   description,
   builtIn: true,
-  settings: {
-    ...DEFAULT_SETTINGS,
-    ...s,
-    eq: { ...FLAT, ...(s.eq ?? {}) },
-    autotune: { ...AT_OFF, ...(s.autotune ?? {}) },
-  },
+  settings: withDefaults(s as Partial<VoiceSettings>),
 });
 
 /** Original sound designs (no imitation of any real person's voice). */
@@ -102,6 +117,37 @@ export const BUILT_IN_TEMPLATES: VoiceTemplate[] = [
     compression: 25,
     room: 45,
   }),
+  t("soft", "Soft & gentle", "Rounded top end, a little body and warmth: calm and friendly.", {
+    warmth: 15,
+    compression: 35,
+    character: { tone: -60, body: 25, deess: 35 },
+  }),
+  t("hard", "Hard & crisp", "Edge and bite in the upper mids, tight level: firm and clear.", {
+    eq: { low: -2, lowmid: -2, mid: 1, presence: 2, air: 1 },
+    compression: 60,
+    character: { tone: 65, body: -10, deess: 20 },
+  }),
+  t(
+    "call-agent",
+    "Call-center agent",
+    "Hear it as a phone line would: telephone band, clear presence, steady level.",
+    {
+      eq: { low: -4, lowmid: -1, mid: 1, presence: 3, air: 0 },
+      compression: 55,
+      character: { tone: 20, body: 0, deess: 30, phone: true },
+    },
+  ),
+  t("multi", "Multi-voice", "A doubled, chorus-like voice: sounds like several speakers at once.", {
+    compression: 40,
+    room: 18,
+    effects: { double: 75 },
+  }),
+  t("announcer", "Echo announcer", "Full body with a clean slap-back echo for announcements.", {
+    eq: { low: 2, lowmid: 0, mid: 0, presence: 2, air: 1 },
+    compression: 55,
+    character: { tone: 10, body: 30, deess: 25 },
+    effects: { echo: 35, echoMs: 320 },
+  }),
 ];
 
 const STORE_KEY = "kvl.voiceLab.templates.v1";
@@ -118,12 +164,8 @@ export function loadCustom(): VoiceTemplate[] {
           .map((x) => ({
             ...x,
             builtIn: false,
-            settings: {
-              ...DEFAULT_SETTINGS,
-              ...x.settings,
-              eq: { ...FLAT, ...(x.settings.eq ?? {}) },
-              autotune: { ...AT_OFF, ...(x.settings.autotune ?? {}) },
-            },
+            // Templates saved before character/effects existed keep working (neutral values).
+            settings: withDefaults(x.settings),
           }))
       : [];
   } catch {

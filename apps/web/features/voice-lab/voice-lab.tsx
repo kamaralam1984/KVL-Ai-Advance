@@ -6,6 +6,7 @@ import {
   Headphones,
   Mic,
   MicOff,
+  Phone,
   Save,
   Square,
   Trash2,
@@ -22,9 +23,9 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { Device, DeviceWell, Lamp, LedMeter, Readout } from "@/components/device/device";
+import { DEVICE_SKIN, DeviceWell, Lamp, LedMeter, Readout } from "@/components/device/device";
 import { Knob } from "@/components/device/knob";
-import { Button } from "@/components/ui";
+import { Button, Panel } from "@/components/ui";
 import { FormAlert } from "@/features/auth/auth-ui";
 import { KEYS, type ScaleKey, SCALES, nextCorrection } from "@/lib/audio/autotune";
 import { useMicPolicyDocument } from "@/lib/audio/mic-policy";
@@ -41,9 +42,11 @@ import {
   EQ_BANDS,
   EQ_RANGE_DB,
   type VoiceChain,
+  characterSettings,
   compressorSettings,
   createVoiceChain,
   dbToGain,
+  effectSettings,
   eqResponseDb,
   warmthCurve,
 } from "@/lib/audio/voice-chain";
@@ -100,6 +103,7 @@ interface Reading {
 const fmtDb = (v: number) => `${v > 0 ? "+" : ""}${v} dB`;
 const fmtPct = (v: number) => (v <= 0 ? "Off" : `${v}%`);
 const fmtSt = (v: number) => `${v > 0 ? "+" : ""}${v} st`;
+const fmtSigned = (v: number) => (v === 0 ? "0" : `${v > 0 ? "+" : ""}${v}`);
 
 /** Average power per octave band from analyser dB bins, mapped to 0..1. */
 export function octaveLevels(freqDb: Float32Array, sampleRate: number, fftSize: number): number[] {
@@ -178,10 +182,35 @@ export function VoiceLab() {
   useEffect(() => {
     const c = chain.current;
     if (!c || s.autotune.on) return; // with auto-tune on, the analysis loop drives the ratio
+    // Glide to the new pitch (~30 ms) instead of jumping, so turning the knob never clicks.
     c.shifter.parameters
       .get("ratio")!
-      .setValueAtTime(ratioFromSemitones(s.pitch), c.ctx.currentTime);
+      .setTargetAtTime(ratioFromSemitones(s.pitch), c.ctx.currentTime, 0.03);
   }, [s.pitch, s.autotune.on, live]);
+  useEffect(() => {
+    const c = chain.current;
+    if (!c) return;
+    const p = characterSettings(s.character);
+    const t = c.ctx.currentTime;
+    const ch = c.character;
+    ch.body.gain.setTargetAtTime(p.bodyDb, t, 0.03);
+    ch.tilt.gain.setTargetAtTime(p.tiltDb, t, 0.03);
+    ch.rolloff.frequency.setTargetAtTime(p.rolloffHz, t, 0.03);
+    ch.deess.gain.setTargetAtTime(p.deessDb, t, 0.03);
+    ch.phoneLow.frequency.setTargetAtTime(p.phoneLowHz, t, 0.03);
+    ch.phoneHigh.frequency.setTargetAtTime(p.phoneHighHz, t, 0.03);
+  }, [s.character, live]);
+  useEffect(() => {
+    const c = chain.current;
+    if (!c) return;
+    const p = effectSettings(s.effects);
+    const t = c.ctx.currentTime;
+    const fx = c.effects;
+    fx.doubleMix.gain.setTargetAtTime(p.doubleMix, t, 0.05);
+    fx.echoMix.gain.setTargetAtTime(p.echoMix, t, 0.05);
+    fx.echoFeedback.gain.setTargetAtTime(p.echoFeedback, t, 0.05);
+    fx.echoDelay.delayTime.setTargetAtTime(p.echoSeconds, t, 0.05);
+  }, [s.effects, live]);
   useEffect(() => {
     const c = chain.current;
     if (!c) return;
@@ -257,7 +286,15 @@ export function VoiceLab() {
     setError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+        // Studio capture: the browser's call filters are off. Echo cancellation in
+        // particular ducks and gates the voice while you speak (it cut the voice in and
+        // out, worst with the monitor on). Use headphones to monitor.
+        audio: {
+          channelCount: 1,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
       });
       chain.current = await createVoiceChain(stream);
       setSampleRate(chain.current.ctx.sampleRate);
@@ -306,9 +343,10 @@ export function VoiceLab() {
           previous: correction,
         });
         const semis = Math.max(-12, Math.min(12, st.pitch + correction));
+        // Smooth glide toward the corrected pitch (a jump every frame sounded choppy).
         c.shifter.parameters
           .get("ratio")!
-          .setValueAtTime(ratioFromSemitones(semis), c.ctx.currentTime);
+          .setTargetAtTime(ratioFromSemitones(semis), c.ctx.currentTime, 0.015);
       } else correction = 0;
       const t = trace.current;
       t.inp.push(pin ? noteFromHz(pin.hz).midi : null);
@@ -483,151 +521,306 @@ export function VoiceLab() {
 
   const set = <K extends keyof VoiceSettings>(k: K, v: VoiceSettings[K]) =>
     setS((p) => ({ ...p, [k]: v }));
+  const setCharacter = (v: Partial<VoiceSettings["character"]>) =>
+    setS((p) => ({ ...p, character: { ...p.character, ...v } }));
+  const setEffects = (v: Partial<VoiceSettings["effects"]>) =>
+    setS((p) => ({ ...p, effects: { ...p.effects, ...v } }));
   const note = reading?.outNote ?? reading?.inNote ?? null;
   const cents = note?.cents ?? null;
   const at = s.autotune;
+  const rack = useFitToViewport();
   const fmtClock = (ms: number) =>
     `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
 
   return (
-    <Device
-      title="Voice Lab"
-      subtitle="Studio voice designer · pitch, auto-tune, EQ, dynamics, room · audio never leaves this browser"
-      status={
-        <div className="flex flex-wrap items-center gap-3">
-          <Lamp on={live} label={live ? "Mic live" : "Mic off"} />
-          <Lamp on={live && monitor} label="Monitor" tone="warn" />
-          <Lamp on={live && at.on} label="Auto-tune" />
-          <Lamp on={!!recorder.recording} label="Rec" tone="bad" />
-        </div>
-      }
+    // One screen on desktop: separate modules in a full-width rack, each its own panel
+    // (hide, collapse or reorder from its ⋯ menu). Phones and tablets stack them.
+    <section
+      ref={rack}
+      aria-label="Voice Lab"
+      style={DEVICE_SKIN}
+      className="flex flex-col gap-3 text-[var(--dev-text)]"
     >
-      {/* Templates */}
-      <DeviceWell className="mb-4 flex flex-col gap-2 p-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <DevSelect
-            label="Template"
-            value={templateId}
-            onChange={applyTemplate}
-            groups={[
-              {
-                label: "Built-in",
-                options: BUILT_IN_TEMPLATES.map((x) => ({ value: x.id, label: x.name })),
-              },
-              ...(custom.length
-                ? [
-                    {
-                      label: "Saved in this browser",
-                      options: custom.map((x) => ({ value: x.id, label: x.name })),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <span className="pb-2 text-[11px] text-[var(--dev-muted)]">
-            {current ? current.description : ""}
-            {modified ? " · modified" : ""}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-[10px] font-semibold tracking-[0.16em] uppercase">
-            New template name
-            <input
-              value={saveName}
-              maxLength={40}
-              onChange={(e) => setSaveName(e.target.value)}
-              className="h-8 w-48 rounded-[6px] border border-[var(--dev-border)] bg-[var(--dev-face)] px-2 text-xs tracking-normal text-[var(--dev-text)] normal-case"
+      <div className={ROW}>
+        {/* Session: microphone, monitor, status lamps and templates */}
+        <Module
+          title="Session"
+          className={W[7]}
+          actions={
+            <div className="flex flex-wrap items-center gap-3">
+              <Lamp on={live} label={live ? "Mic live" : "Mic off"} />
+              <Lamp on={live && monitor} label="Monitor" tone="warn" />
+              <Lamp on={live && at.on} label="Auto-tune" />
+              <Lamp on={!!recorder.recording} label="Rec" tone="bad" />
+            </div>
+          }
+        >
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {live ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leadingIcon={<MicOff size={14} />}
+                  onClick={stop}
+                >
+                  Stop microphone
+                </Button>
+              ) : (
+                <Button size="sm" leadingIcon={<Mic size={14} />} loading={busy} onClick={start}>
+                  Start microphone
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                leadingIcon={<Headphones size={14} />}
+                aria-pressed={monitor}
+                disabledReason={live ? undefined : "Start the microphone first."}
+                onClick={() => setMonitor((m) => !m)}
+              >
+                {monitor ? "Monitor on" : "Monitor off"}
+              </Button>
+            </div>
+            <span aria-hidden="true" className="hidden h-8 w-px bg-[var(--dev-border)] xl:block" />
+            <DevSelect
+              label="Template"
+              value={templateId}
+              onChange={applyTemplate}
+              groups={[
+                {
+                  label: "Built-in",
+                  options: BUILT_IN_TEMPLATES.map((x) => ({ value: x.id, label: x.name })),
+                },
+                ...(custom.length
+                  ? [
+                      {
+                        label: "Saved in this browser",
+                        options: custom.map((x) => ({ value: x.id, label: x.name })),
+                      },
+                    ]
+                  : []),
+              ]}
             />
-          </label>
-          <Button
-            size="sm"
-            variant="secondary"
-            leadingIcon={<Save size={14} />}
-            onClick={saveTemplate}
-            disabledReason={saveName.trim() ? undefined : "Enter a name."}
-          >
-            Save as template
-          </Button>
-          {current && !current.builtIn ? (
+            <label className="flex flex-col gap-1 text-[10px] font-semibold tracking-[0.16em] uppercase">
+              New template name
+              <input
+                value={saveName}
+                maxLength={40}
+                onChange={(e) => setSaveName(e.target.value)}
+                className="h-8 w-44 rounded-[6px] border border-[var(--dev-border)] bg-[var(--dev-face)] px-2 text-xs tracking-normal text-[var(--dev-text)] normal-case"
+              />
+            </label>
             <Button
               size="sm"
-              variant="ghost"
-              leadingIcon={<Trash2 size={14} />}
-              onClick={deleteTemplate}
+              variant="secondary"
+              leadingIcon={<Save size={14} />}
+              onClick={saveTemplate}
+              disabledReason={saveName.trim() ? undefined : "Enter a name."}
             >
-              Delete template
+              Save as template
             </Button>
-          ) : null}
-          {tplMsg ? (
-            <span role="status" className="text-[11px] text-[var(--dev-muted)]">
-              {tplMsg}
-            </span>
-          ) : null}
-        </div>
-      </DeviceWell>
-
-      {/* Pitch scope */}
-      <DeviceWell className="relative p-2">
-        <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-semibold tracking-[0.16em] text-[var(--dev-muted)] uppercase">
-          <span>Pitch</span>
-          <span className="flex gap-3 normal-case tracking-normal">
-            <span className="flex items-center gap-1">
-              <span
-                className="inline-block h-0.5 w-4 bg-[rgba(200,205,215,.7)]"
-                aria-hidden="true"
-              />{" "}
-              input
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="inline-block h-0.5 w-4 bg-[var(--dev-gold)]" aria-hidden="true" />{" "}
-              output
-            </span>
-          </span>
-        </div>
-        <canvas
-          ref={scope}
-          className="block h-40 w-full"
-          role="img"
-          aria-label={
-            note
-              ? `Pitch trace. Current note ${note.name}${note.octave}, ${cents} cents.`
-              : "Pitch trace. No voiced signal."
-          }
-        />
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-4 px-2 pb-1">
-          <span className="w-16 text-right font-mono text-2xl font-bold" aria-live="off">
-            {note ? `${note.name}${note.octave}` : "—"}
-          </span>
-          <div className="relative h-6 w-56 max-w-full" aria-hidden="true">
-            <div className="absolute inset-x-0 top-1/2 h-px bg-[var(--dev-track)]" />
-            {[-50, -25, 0, 25, 50].map((c) => (
-              <span
-                key={c}
-                className="absolute top-1 h-4 w-px bg-[var(--dev-tick)]"
-                style={{ left: `${50 + c}%` }}
-              />
-            ))}
-            {cents !== null ? (
-              <span
-                className="absolute top-0 h-6 w-1 -translate-x-1/2 rounded-full"
-                style={{
-                  left: `${50 + cents}%`,
-                  background: Math.abs(cents) <= 10 ? "var(--dev-ok)" : "var(--dev-warn)",
-                  boxShadow: "0 0 6px currentColor",
-                }}
-              />
+            {current && !current.builtIn ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                leadingIcon={<Trash2 size={14} />}
+                onClick={deleteTemplate}
+              >
+                Delete template
+              </Button>
             ) : null}
+            <span className="min-w-0 flex-1 pb-2 text-[11px] text-[var(--dev-muted)]">
+              {current ? current.description : ""}
+              {modified ? " · modified" : ""}
+              {tplMsg ? (
+                <span role="status" className="ml-2">
+                  {tplMsg}
+                </span>
+              ) : null}
+            </span>
           </div>
-          <span className="w-16 font-mono text-sm text-[var(--dev-readout)]">
-            {cents === null ? "—" : `${cents > 0 ? "+" : ""}${cents}c`}
-          </span>
-        </div>
-      </DeviceWell>
+          <p className="mt-2 text-[11px] text-[var(--dev-muted)]">
+            Use headphones when monitoring, or the speakers will feed back into the mic.
+          </p>
+          {error ? (
+            <div className="mt-2">
+              <FormAlert tone="error">{error}</FormAlert>
+            </div>
+          ) : null}
+        </Module>
 
-      {/* Core */}
-      <Section title="Core">
-        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex justify-center">
+        {/* Recorder */}
+        <Module
+          title="Recorder"
+          className={W[5]}
+          note={`Takes stay in this tab only (up to ${MAX_TAKES}, 5 min each), never uploaded. Download to keep them.`}
+        >
+          <div className="flex flex-col gap-2">
+            <div className="flex shrink-0 flex-wrap items-end gap-3">
+              <DevSelect
+                label="Record"
+                value={recSource}
+                onChange={(v) => setRecSource(v as Take["source"])}
+                groups={[
+                  {
+                    label: "Source",
+                    options: [
+                      { value: "processed", label: "Processed voice" },
+                      { value: "original", label: "Original mic" },
+                    ],
+                  },
+                ]}
+                disabled={!!recorder.recording}
+              />
+              {recorder.recording ? (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  leadingIcon={<Square size={14} />}
+                  onClick={recorder.stop}
+                >
+                  Stop recording
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leadingIcon={<Circle size={14} className="fill-current text-red-500" />}
+                  disabledReason={live ? undefined : "Start the microphone first."}
+                  onClick={() => {
+                    const c = chain.current;
+                    if (c)
+                      recorder.start(
+                        (recSource === "processed" ? c.processed : c.original).stream,
+                        recSource,
+                      );
+                  }}
+                >
+                  Record
+                </Button>
+              )}
+              <span
+                className="pb-1 font-mono text-sm text-[var(--dev-readout)]"
+                role="timer"
+                aria-label="Recording time"
+              >
+                {recorder.recording ? `● ${fmtClock(recorder.elapsedMs)}` : "—"}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              {recorder.error ? (
+                <p className="mb-2 text-[11px] text-[var(--dev-bad)]">{recorder.error}</p>
+              ) : null}
+              {recorder.takes.length ? (
+                // Several takes scroll inside the recorder panel; the page itself does not grow.
+                <ul className="flex flex-col gap-2" aria-label="Recordings">
+                  {recorder.takes.map((tk) => (
+                    <li
+                      key={tk.id}
+                      className="flex flex-wrap items-center gap-3 rounded-[8px] border border-[var(--dev-border)] bg-[var(--dev-well)] px-3 py-1.5"
+                    >
+                      <span className="w-16 text-xs font-semibold">{tk.name}</span>
+                      <span className="w-28 text-[11px] text-[var(--dev-muted)]">
+                        {fmtClock(tk.durationMs)} ·{" "}
+                        {tk.source === "processed" ? "processed" : "original"}
+                      </span>
+                      <audio
+                        controls
+                        src={tk.url}
+                        className="h-8 min-w-0 flex-1"
+                        aria-label={`Play ${tk.name}`}
+                      />
+                      <a
+                        href={tk.url}
+                        download={`voice-lab-${tk.name.toLowerCase().replace(/\s+/g, "-")}.${extFor(tk.mime)}`}
+                        className="inline-flex items-center gap-1 text-xs text-[var(--dev-readout)] underline"
+                      >
+                        <Download size={12} aria-hidden /> Download
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => recorder.remove(tk.id)}
+                        className="inline-flex items-center gap-1 text-xs text-[var(--dev-muted)] underline"
+                      >
+                        <Trash2 size={12} aria-hidden /> Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[11px] text-[var(--dev-muted)]">No recordings yet.</p>
+              )}
+            </div>
+          </div>
+        </Module>
+      </div>
+      <div className={`${ROW} min-[1600px]:min-h-0 min-[1600px]:flex-[1_1_0%]`}>
+        {/* Pitch scope */}
+        <Module
+          title="Pitch"
+          className={W[4]}
+          actions={
+            <span className="flex gap-3 text-[11px] font-normal">
+              <span className="flex items-center gap-1">
+                <span
+                  className="inline-block h-0.5 w-4 bg-[rgba(200,205,215,.7)]"
+                  aria-hidden="true"
+                />
+                input
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-0.5 w-4 bg-[var(--dev-gold)]" aria-hidden="true" />
+                output
+              </span>
+            </span>
+          }
+        >
+          <DeviceWell className="flex flex-col justify-center p-2">
+            <canvas
+              ref={scope}
+              className="block h-32 w-full"
+              role="img"
+              aria-label={
+                note
+                  ? `Pitch trace. Current note ${note.name}${note.octave}, ${cents} cents.`
+                  : "Pitch trace. No voiced signal."
+              }
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-4 px-2 pb-1">
+              <span className="w-16 text-right font-mono text-2xl font-bold" aria-live="off">
+                {note ? `${note.name}${note.octave}` : "—"}
+              </span>
+              <div className="relative h-6 w-56 max-w-full" aria-hidden="true">
+                <div className="absolute inset-x-0 top-1/2 h-px bg-[var(--dev-track)]" />
+                {[-50, -25, 0, 25, 50].map((c) => (
+                  <span
+                    key={c}
+                    className="absolute top-1 h-4 w-px bg-[var(--dev-tick)]"
+                    style={{ left: `${50 + c}%` }}
+                  />
+                ))}
+                {cents !== null ? (
+                  <span
+                    className="absolute top-0 h-6 w-1 -translate-x-1/2 rounded-full"
+                    style={{
+                      left: `${50 + cents}%`,
+                      background: Math.abs(cents) <= 10 ? "var(--dev-ok)" : "var(--dev-warn)",
+                      boxShadow: "0 0 6px currentColor",
+                    }}
+                  />
+                ) : null}
+              </div>
+              <span className="w-16 font-mono text-sm text-[var(--dev-readout)]">
+                {cents === null ? "—" : `${cents > 0 ? "+" : ""}${cents}c`}
+              </span>
+            </div>
+          </DeviceWell>
+        </Module>
+
+        {/* Core */}
+        <Module title="Core" className={W[3]}>
+          <div className="flex h-full flex-wrap items-center justify-around gap-3">
             <Knob
               label="Input"
               value={gainDb}
@@ -635,13 +828,12 @@ export function VoiceLab() {
               max={24}
               defaultValue={0}
               bipolar
+              size={64}
               onChange={setGainDb}
               format={fmtDb}
               minLabel="−24"
               maxLabel="+24"
             />
-          </div>
-          <div className="flex flex-col items-center">
             <Knob
               label="Pitch"
               value={s.pitch}
@@ -649,126 +841,229 @@ export function VoiceLab() {
               max={12}
               defaultValue={0}
               bipolar
-              size={112}
+              size={92}
               onChange={(v) => set("pitch", v)}
               format={fmtSt}
               minLabel="Lower"
               maxLabel="Higher"
-              hint="Semitones. Changes pitch, not speed. Watch the output trace move."
+              hint="Semitones. Changes pitch, not speed."
             />
-          </div>
-          <div className="flex justify-center">
             <Knob
               label="Volume"
               value={volumeDb}
               min={-60}
               max={6}
               defaultValue={-6}
+              size={64}
               onChange={setVolumeDb}
               format={(v) => (v <= -60 ? "Off" : fmtDb(v))}
               minLabel="Off"
               maxLabel="+6"
             />
           </div>
-        </div>
-      </Section>
+        </Module>
 
-      {/* Equalizer */}
-      <Section
-        title="Equalizer"
-        note="Gold line: the EQ's real response. Lights: the measured output spectrum."
-      >
-        <div className="flex flex-wrap justify-center gap-x-5 gap-y-3">
-          {EQ_BANDS.map((b) => (
-            <Knob
-              key={b.key}
-              label={b.label}
-              value={s.eq[b.key]}
-              min={-EQ_RANGE_DB}
-              max={EQ_RANGE_DB}
-              defaultValue={0}
-              bipolar
-              size={68}
-              onChange={(v) => setS((p) => ({ ...p, eq: { ...p.eq, [b.key]: v } }))}
-              format={fmtDb}
-              minLabel={b.hz >= 1000 ? `${b.hz / 1000}k` : String(b.hz)}
-              maxLabel="Hz"
+        {/* Levels */}
+        <Module title="Character" className={W[4]}>
+          <div className="flex h-full flex-col justify-center gap-2">
+            <div className="flex flex-wrap items-start justify-around gap-2">
+              <Knob
+                label="Soft / Hard"
+                value={s.character.tone}
+                min={-100}
+                max={100}
+                step={5}
+                defaultValue={0}
+                bipolar
+                size={64}
+                onChange={(v) => setCharacter({ tone: v })}
+                format={(v) => (v === 0 ? "Neutral" : v < 0 ? `Soft ${-v}` : `Hard ${v}`)}
+                minLabel="Soft"
+                maxLabel="Hard"
+                hint="Soft rounds off the top; hard adds edge and bite."
+              />
+              <Knob
+                label="Body"
+                value={s.character.body}
+                min={-100}
+                max={100}
+                step={5}
+                defaultValue={0}
+                bipolar
+                size={52}
+                onChange={(v) => setCharacter({ body: v })}
+                format={fmtSigned}
+                minLabel="Thin"
+                maxLabel="Full"
+              />
+              <Knob
+                label="De-ess"
+                value={s.character.deess}
+                min={0}
+                max={100}
+                step={5}
+                defaultValue={0}
+                size={52}
+                onChange={(v) => setCharacter({ deess: v })}
+                format={fmtPct}
+                minLabel="Off"
+                maxLabel="Max"
+                hint="Softens sharp “s” sounds."
+              />
+            </div>
+            <Button
+              size="sm"
+              variant={s.character.phone ? "primary" : "secondary"}
+              leadingIcon={<Phone size={14} />}
+              aria-pressed={s.character.phone}
+              onClick={() => setCharacter({ phone: !s.character.phone })}
+            >
+              {s.character.phone ? "Phone line on (300–3400 Hz)" : "Phone line off"}
+            </Button>
+          </div>
+        </Module>
+
+        <Module title="Levels" className={W[3]}>
+          <div className="flex h-full flex-col justify-center gap-3">
+            <LedMeter
+              label="Input level"
+              level={reading ? meterLevel(reading.inDb) : null}
+              valueText={
+                reading && Number.isFinite(reading.inDb)
+                  ? `${reading.inDb.toFixed(0)} dBFS`
+                  : undefined
+              }
             />
-          ))}
-        </div>
-        <DeviceWell className="mt-3 p-2">
-          <div className="mb-1 flex justify-between px-1 text-[10px] font-semibold tracking-[0.16em] uppercase">
-            <span>Output equalizer</span>
-            <span className="font-mono tracking-normal text-[var(--dev-readout)] normal-case">
-              {live ? "live" : "—"}
-            </span>
+            <LedMeter
+              label="Output level"
+              level={reading ? meterLevel(reading.outDb) : null}
+              valueText={
+                reading && Number.isFinite(reading.outDb)
+                  ? `${reading.outDb.toFixed(0)} dBFS`
+                  : undefined
+              }
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <Readout
+                label="Input pitch"
+                value={reading?.inHz ? reading.inHz.toFixed(0) : null}
+                unit="Hz"
+              />
+              <Readout
+                label="Output pitch"
+                value={reading?.outHz ? reading.outHz.toFixed(0) : null}
+                unit="Hz"
+              />
+              <Readout
+                label="Sample rate"
+                value={sampleRate ? String(sampleRate / 1000) : null}
+                unit="kHz"
+              />
+            </div>
           </div>
-          <canvas
-            ref={spectrum}
-            className="block h-36 w-full"
-            role="img"
-            aria-label={
-              reading ? `Output equalizer: ${reading.bandsText}` : "Output equalizer: No signal"
-            }
-          />
-          <div
-            className="mt-1 grid px-0.5 text-center font-mono text-[9px] text-[var(--dev-muted)]"
-            style={{ gridTemplateColumns: `repeat(${SPEC_LABELS.length}, minmax(0, 1fr))` }}
-            aria-hidden="true"
-          >
-            {SPEC_LABELS.map((l) => (
-              <span key={l}>{l}</span>
-            ))}
+        </Module>
+      </div>
+      <div className={`${ROW} min-[1600px]:min-h-0 min-[1600px]:flex-[1.3_1_0%]`}>
+        {/* Equalizer */}
+        <Module
+          title="Equalizer"
+          className={W[5]}
+          note="Gold line: the EQ's real response. Lights: the measured output spectrum."
+        >
+          <div className="flex h-full flex-col gap-2">
+            <div className="flex flex-wrap justify-around gap-x-3 gap-y-2">
+              {EQ_BANDS.map((b) => (
+                <Knob
+                  key={b.key}
+                  label={b.label}
+                  value={s.eq[b.key]}
+                  min={-EQ_RANGE_DB}
+                  max={EQ_RANGE_DB}
+                  defaultValue={0}
+                  bipolar
+                  size={56}
+                  onChange={(v) => setS((p) => ({ ...p, eq: { ...p.eq, [b.key]: v } }))}
+                  format={fmtDb}
+                  minLabel={b.hz >= 1000 ? `${b.hz / 1000}k` : String(b.hz)}
+                  maxLabel="Hz"
+                />
+              ))}
+            </div>
+            <DeviceWell className="flex flex-col p-2">
+              <div className="mb-1 flex justify-between px-1 text-[10px] font-semibold tracking-[0.16em] uppercase">
+                <span>Output equalizer</span>
+                <span className="font-mono tracking-normal text-[var(--dev-readout)] normal-case">
+                  {live ? "live" : "—"}
+                </span>
+              </div>
+              <canvas
+                ref={spectrum}
+                className="block h-16 w-full"
+                role="img"
+                aria-label={
+                  reading ? `Output equalizer: ${reading.bandsText}` : "Output equalizer: No signal"
+                }
+              />
+              <div
+                className="mt-1 grid px-0.5 text-center font-mono text-[9px] text-[var(--dev-muted)]"
+                style={{ gridTemplateColumns: `repeat(${SPEC_LABELS.length}, minmax(0, 1fr))` }}
+                aria-hidden="true"
+              >
+                {SPEC_LABELS.map((l) => (
+                  <span key={l}>{l}</span>
+                ))}
+              </div>
+            </DeviceWell>
           </div>
-        </DeviceWell>
-      </Section>
+        </Module>
 
-      {/* Dynamics & space */}
-      <Section title="Dynamics & space">
-        <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-3">
-          <Knob
-            label="Compression"
-            value={s.compression}
-            min={0}
-            max={100}
-            step={5}
-            defaultValue={0}
-            size={76}
-            onChange={(v) => set("compression", v)}
-            format={fmtPct}
-            minLabel="Off"
-            maxLabel="Max"
-            hint="Evens out loud and quiet parts (with make-up gain)."
-          />
-          <Knob
-            label="Warmth"
-            value={s.warmth}
-            min={0}
-            max={100}
-            step={5}
-            defaultValue={0}
-            size={76}
-            onChange={(v) => set("warmth", v)}
-            format={fmtPct}
-            minLabel="Clean"
-            maxLabel="Driven"
-            hint="Tube-style saturation."
-          />
-          <Knob
-            label="Room"
-            value={s.room}
-            min={0}
-            max={100}
-            step={5}
-            defaultValue={0}
-            size={76}
-            onChange={(v) => set("room", v)}
-            format={fmtPct}
-            minLabel="Dry"
-            maxLabel="Hall"
-            hint="Reverb mix."
-          />
-          <div className="w-44 self-center">
+        {/* Dynamics & space */}
+        <Module title="Dynamics & space" className={W[3]}>
+          <div className="flex h-full flex-col justify-center gap-3">
+            <div className="flex flex-wrap items-start justify-around gap-2">
+              <Knob
+                label="Compression"
+                value={s.compression}
+                min={0}
+                max={100}
+                step={5}
+                defaultValue={0}
+                size={56}
+                onChange={(v) => set("compression", v)}
+                format={fmtPct}
+                minLabel="Off"
+                maxLabel="Max"
+                hint="Evens out loud and quiet parts."
+              />
+              <Knob
+                label="Warmth"
+                value={s.warmth}
+                min={0}
+                max={100}
+                step={5}
+                defaultValue={0}
+                size={56}
+                onChange={(v) => set("warmth", v)}
+                format={fmtPct}
+                minLabel="Clean"
+                maxLabel="Driven"
+                hint="Tube-style saturation."
+              />
+              <Knob
+                label="Room"
+                value={s.room}
+                min={0}
+                max={100}
+                step={5}
+                defaultValue={0}
+                size={56}
+                onChange={(v) => set("room", v)}
+                format={fmtPct}
+                minLabel="Dry"
+                maxLabel="Hall"
+                hint="Reverb mix."
+              />
+            </div>
             <LedMeter
               label="Gain reduction"
               level={reading && s.compression > 0 ? Math.min(1, -reading.reductionDb / 24) : null}
@@ -778,246 +1073,198 @@ export function VoiceLab() {
               segments={12}
             />
           </div>
-        </div>
-      </Section>
+        </Module>
 
-      {/* Auto-tune */}
-      <Section
-        title="Auto-tune"
-        note="Corrects your pitch to the nearest note of the key — measured from your live voice, applied to the real shifter."
-      >
-        <div className="flex flex-wrap items-end justify-center gap-x-6 gap-y-3">
-          <Button
-            size="sm"
-            variant={at.on ? "primary" : "secondary"}
-            leadingIcon={<Wand2 size={14} />}
-            aria-pressed={at.on}
-            onClick={() => set("autotune", { ...at, on: !at.on })}
-          >
-            {at.on ? "Auto-tune on" : "Auto-tune off"}
-          </Button>
-          <DevSelect
-            label="Key"
-            value={String(at.key)}
-            onChange={(v) => set("autotune", { ...at, key: Number(v) })}
-            groups={[
-              { label: "Key", options: KEYS.map((k, i) => ({ value: String(i), label: k })) },
-            ]}
-          />
-          <DevSelect
-            label="Scale"
-            value={at.scale}
-            onChange={(v) => set("autotune", { ...at, scale: v as ScaleKey })}
-            groups={[
-              {
-                label: "Scale",
-                options: Object.entries(SCALES).map(([k, v]) => ({ value: k, label: v.label })),
-              },
-            ]}
-          />
-          <Knob
-            label="Retune speed"
-            value={at.speed}
-            min={0}
-            max={100}
-            step={5}
-            defaultValue={40}
-            size={68}
-            onChange={(v) => set("autotune", { ...at, speed: v })}
-            format={(v) => (v === 0 ? "Instant" : `${v}`)}
-            minLabel="Hard"
-            maxLabel="Natural"
-          />
-          <Readout
-            label="Correction"
-            value={
-              live && at.on && reading
-                ? `${reading.correction >= 0 ? "+" : ""}${Math.round(reading.correction * 100)}`
-                : null
-            }
-            unit="cents"
-          />
-        </div>
-      </Section>
+        {/* Effects */}
+        <Module title="Effects" className={W[3]}>
+          <div className="flex h-full flex-wrap items-center justify-around gap-2">
+            <Knob
+              label="Double"
+              value={s.effects.double}
+              min={0}
+              max={100}
+              step={5}
+              defaultValue={0}
+              size={56}
+              onChange={(v) => setEffects({ double: v })}
+              format={fmtPct}
+              minLabel="Off"
+              maxLabel="Choir"
+              hint="Adds detuned copies: sounds like several voices."
+            />
+            <Knob
+              label="Echo"
+              value={s.effects.echo}
+              min={0}
+              max={100}
+              step={5}
+              defaultValue={0}
+              size={56}
+              onChange={(v) => setEffects({ echo: v })}
+              format={fmtPct}
+              minLabel="Off"
+              maxLabel="Max"
+            />
+            <Knob
+              label="Echo time"
+              value={s.effects.echoMs}
+              min={60}
+              max={900}
+              step={20}
+              defaultValue={280}
+              size={48}
+              onChange={(v) => setEffects({ echoMs: v })}
+              format={(v) => `${v} ms`}
+              minLabel="60"
+              maxLabel="900"
+            />
+          </div>
+        </Module>
 
-      {/* Meters */}
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <LedMeter
-          label="Input level"
-          level={reading ? meterLevel(reading.inDb) : null}
-          valueText={
-            reading && Number.isFinite(reading.inDb) ? `${reading.inDb.toFixed(0)} dBFS` : undefined
-          }
-        />
-        <LedMeter
-          label="Output level"
-          level={reading ? meterLevel(reading.outDb) : null}
-          valueText={
-            reading && Number.isFinite(reading.outDb)
-              ? `${reading.outDb.toFixed(0)} dBFS`
-              : undefined
-          }
-        />
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Readout
-          label="Input pitch"
-          value={reading?.inHz ? reading.inHz.toFixed(0) : null}
-          unit="Hz"
-        />
-        <Readout
-          label="Output pitch"
-          value={reading?.outHz ? reading.outHz.toFixed(0) : null}
-          unit="Hz"
-        />
-        <Readout
-          label="Sample rate"
-          value={sampleRate ? String(sampleRate / 1000) : null}
-          unit="kHz"
-        />
-      </div>
-
-      {/* Recorder */}
-      <Section
-        title="Recorder"
-        note={`Takes stay in this tab only (up to ${MAX_TAKES}, 5 min each) — never uploaded. Download to keep them.`}
-      >
-        <div className="flex flex-wrap items-end gap-3">
-          <DevSelect
-            label="Record"
-            value={recSource}
-            onChange={(v) => setRecSource(v as Take["source"])}
-            groups={[
-              {
-                label: "Source",
-                options: [
-                  { value: "processed", label: "Processed voice" },
-                  { value: "original", label: "Original mic" },
-                ],
-              },
-            ]}
-            disabled={!!recorder.recording}
-          />
-          {recorder.recording ? (
-            <Button
-              size="sm"
-              variant="danger"
-              leadingIcon={<Square size={14} />}
-              onClick={recorder.stop}
-            >
-              Stop recording
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="secondary"
-              leadingIcon={<Circle size={14} className="fill-current text-red-500" />}
-              disabledReason={live ? undefined : "Start the microphone first."}
-              onClick={() => {
-                const c = chain.current;
-                if (c)
-                  recorder.start(
-                    (recSource === "processed" ? c.processed : c.original).stream,
-                    recSource,
-                  );
-              }}
-            >
-              Record
-            </Button>
-          )}
-          <span
-            className="pb-1 font-mono text-sm text-[var(--dev-readout)]"
-            role="timer"
-            aria-label="Recording time"
-          >
-            {recorder.recording ? `● ${fmtClock(recorder.elapsedMs)}` : "—"}
-          </span>
-        </div>
-        {recorder.error ? (
-          <p className="mt-2 text-[11px] text-[var(--dev-bad)]">{recorder.error}</p>
-        ) : null}
-        {recorder.takes.length ? (
-          <ul className="mt-3 flex flex-col gap-2" aria-label="Recordings">
-            {recorder.takes.map((tk) => (
-              <li
-                key={tk.id}
-                className="flex flex-wrap items-center gap-3 rounded-[8px] border border-[var(--dev-border)] bg-[var(--dev-well)] px-3 py-2"
-              >
-                <span className="w-16 text-xs font-semibold">{tk.name}</span>
-                <span className="w-28 text-[11px] text-[var(--dev-muted)]">
-                  {fmtClock(tk.durationMs)} · {tk.source === "processed" ? "processed" : "original"}
-                </span>
-                <audio
-                  controls
-                  src={tk.url}
-                  className="h-8 min-w-0 flex-1"
-                  aria-label={`Play ${tk.name}`}
-                />
-                <a
-                  href={tk.url}
-                  download={`voice-lab-${tk.name.toLowerCase().replace(/\s+/g, "-")}.${extFor(tk.mime)}`}
-                  className="inline-flex items-center gap-1 text-xs text-[var(--dev-readout)] underline"
-                >
-                  <Download size={12} aria-hidden /> Download
-                </a>
-                <button
-                  type="button"
-                  onClick={() => recorder.remove(tk.id)}
-                  className="inline-flex items-center gap-1 text-xs text-[var(--dev-muted)] underline"
-                >
-                  <Trash2 size={12} aria-hidden /> Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-[11px] text-[var(--dev-muted)]">No recordings yet.</p>
-        )}
-      </Section>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        {live ? (
-          <Button variant="secondary" leadingIcon={<MicOff size={14} />} onClick={stop}>
-            Stop microphone
-          </Button>
-        ) : (
-          <Button leadingIcon={<Mic size={14} />} loading={busy} onClick={start}>
-            Start microphone
-          </Button>
-        )}
-        <Button
-          variant="secondary"
-          leadingIcon={<Headphones size={14} />}
-          aria-pressed={monitor}
-          disabledReason={live ? undefined : "Start the microphone first."}
-          onClick={() => setMonitor((m) => !m)}
+        {/* Auto-tune */}
+        <Module
+          title="Auto-tune"
+          className={W[3]}
+          note="Snaps your pitch to the nearest note of the key, measured from your live voice."
         >
-          {monitor ? "Monitor on" : "Monitor off"}
-        </Button>
-        <span className="text-[11px] text-[var(--dev-muted)]">
-          Use headphones when monitoring, or the speakers will feed back into the mic.
-        </span>
+          <div className="grid h-full grid-cols-2 content-center items-end gap-x-3 gap-y-2">
+            <Button
+              size="sm"
+              className="col-span-2"
+              variant={at.on ? "primary" : "secondary"}
+              leadingIcon={<Wand2 size={14} />}
+              aria-pressed={at.on}
+              onClick={() => set("autotune", { ...at, on: !at.on })}
+            >
+              {at.on ? "Auto-tune on" : "Auto-tune off"}
+            </Button>
+            <DevSelect
+              label="Key"
+              value={String(at.key)}
+              onChange={(v) => set("autotune", { ...at, key: Number(v) })}
+              groups={[
+                { label: "Key", options: KEYS.map((k, i) => ({ value: String(i), label: k })) },
+              ]}
+            />
+            <DevSelect
+              label="Scale"
+              value={at.scale}
+              onChange={(v) => set("autotune", { ...at, scale: v as ScaleKey })}
+              groups={[
+                {
+                  label: "Scale",
+                  options: Object.entries(SCALES).map(([k, v]) => ({ value: k, label: v.label })),
+                },
+              ]}
+            />
+            <div className="flex justify-center">
+              <Knob
+                label="Retune speed"
+                value={at.speed}
+                min={0}
+                max={100}
+                step={5}
+                defaultValue={40}
+                size={52}
+                onChange={(v) => set("autotune", { ...at, speed: v })}
+                format={(v) => (v === 0 ? "Instant" : `${v}`)}
+                minLabel="Hard"
+                maxLabel="Natural"
+              />
+            </div>
+            <Readout
+              label="Correction"
+              value={
+                live && at.on && reading
+                  ? `${reading.correction >= 0 ? "+" : ""}${Math.round(reading.correction * 100)}`
+                  : null
+              }
+              unit="cents"
+            />
+          </div>
+        </Module>
       </div>
-      {error ? (
-        <div className="mt-3">
-          <FormAlert tone="error">{error}</FormAlert>
-        </div>
-      ) : null}
-    </Device>
+    </section>
   );
 }
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+/**
+ * Rows are flex lines: modules share a row by weight, so hiding one lets its neighbours
+ * grow into the space (no holes). Below 1600px rows wrap two per line, then stack on phones.
+ */
+const ROW = "flex flex-col gap-3 md:flex-row md:max-[1599px]:flex-wrap";
+const W: Record<number, string> = {
+  3: "md:max-[1599px]:basis-[calc(50%-0.375rem)] md:max-[1599px]:grow min-[1600px]:basis-0 min-[1600px]:grow-[3]",
+  4: "md:max-[1599px]:basis-[calc(50%-0.375rem)] md:max-[1599px]:grow min-[1600px]:basis-0 min-[1600px]:grow-[4]",
+  5: "md:max-[1599px]:basis-[calc(50%-0.375rem)] md:max-[1599px]:grow min-[1600px]:basis-0 min-[1600px]:grow-[5]",
+  6: "md:max-[1599px]:basis-[calc(50%-0.375rem)] md:max-[1599px]:grow min-[1600px]:basis-0 min-[1600px]:grow-[6]",
+  7: "md:max-[1599px]:basis-[calc(50%-0.375rem)] md:max-[1599px]:grow min-[1600px]:basis-0 min-[1600px]:grow-[7]",
+};
+
+/**
+ * Desktop: the rack takes exactly the space left below it in the window, so the whole lab
+ * is on one screen. Modules scroll inside only if the window is very short.
+ */
+function useFitToViewport() {
+  // Callback ref with cleanup (React 19): set up when the rack mounts, undone on unmount.
+  return useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const mq = window.matchMedia(`(min-width: ${FIT_MIN_PX}px)`);
+    const main = document.getElementById("main");
+    const bottom = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+    const fit = () => {
+      if (!mq.matches) {
+        el.style.height = "";
+        return;
+      }
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.height = `${Math.max(MIN_RACK_PX, Math.floor(window.innerHeight - top - bottom))}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    mq.addEventListener("change", fit);
+    // Things above the rack (e.g. the hidden-panels bar) move it; refit when they do.
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    if (main && ro) ro.observe(main);
+    return () => {
+      window.removeEventListener("resize", fit);
+      mq.removeEventListener("change", fit);
+      ro?.disconnect();
+      el.style.height = "";
+    };
+  }, []);
+}
+
+const MIN_RACK_PX = 600;
+/** Wide screens get the one-screen rack; narrower ones wrap modules and scroll the page. */
+const FIT_MIN_PX = 1600;
+
+/** One Voice Lab module: a device-skinned panel the user can hide, collapse or reorder. */
+function Module({
+  title,
+  note,
+  actions,
+  className,
+  children,
+}: {
+  title: string;
+  note?: string;
+  actions?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section aria-label={title} className="mt-5 border-t border-[var(--dev-border)] pt-4">
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-[11px] font-extrabold tracking-[0.22em] text-[var(--dev-gold)] uppercase">
-          {title}
-        </h4>
-        {note ? <p className="text-[10px] text-[var(--dev-muted)]">{note}</p> : null}
-      </header>
-      {children}
-    </section>
+    <Panel
+      title={title}
+      headingLevel="h3"
+      actions={actions}
+      style={DEVICE_SKIN}
+      className={`text-[var(--dev-text)] ${className ?? ""}`}
+      bodyClassName="flex min-h-0 flex-col overflow-y-auto p-3 text-[var(--dev-text)]"
+    >
+      {note ? <p className="mb-2 text-[10.5px] text-[var(--dev-muted)]">{note}</p> : null}
+      <div className="min-h-0 flex-1">{children}</div>
+    </Panel>
   );
 }
 

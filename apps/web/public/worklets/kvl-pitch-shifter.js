@@ -33,7 +33,11 @@ class KvlPitchShifter extends AudioWorkletProcessor {
         const i0 = Math.floor(r);
         const frac = r - i0;
         const s = this.buf[i0 % N] * (1 - frac) + this.buf[(i0 + 1) % N] * frac;
-        y += s * Math.sin(Math.PI * p);
+        // sin² (Hann) weights: the two taps, half a window apart, always sum to exactly 1,
+        // so the level stays constant while shifting (plain sin weights pulsed up to +3 dB
+        // every window, which sounded like the voice stopping and starting).
+        const wgt = Math.sin(Math.PI * p);
+        y += s * wgt * wgt;
       }
       const v = y * gain;
       for (let c = 0; c < out.length; c++) out[c][i] = v;
