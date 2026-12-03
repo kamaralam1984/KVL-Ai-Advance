@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Leads" };
 
 export default function Page() {
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[{ label: "CRM", href: "/crm" }, { label: "Leads" }]}
         title="Leads"

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleAlert, LoaderCircle, RotateCcw } from "lucide-react";
+import { Check, CircleAlert, Eye, LoaderCircle, RotateCcw, Wand2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button, Drawer, Tabs } from "@/components/ui";
@@ -15,6 +15,8 @@ import {
   toggleIn,
 } from "@/lib/ui-preferences";
 
+import { SizePicker, useAutoArrangeDashboard, widgetSize } from "./dashboard-layout";
+import { usePageLayout } from "./page-layout";
 import { SortableList, type SortableItem } from "./sortable-list";
 import { useUiPreferences } from "./ui-preferences-provider";
 
@@ -171,6 +173,7 @@ function TopBarTab() {
 
 function DashboardTab() {
   const { prefs, update } = useUiPreferences();
+  const autoArrange = useAutoArrangeDashboard();
   const ids = DASHBOARD_WIDGETS.map((w) => w.id);
   const { all, hidden } = arrange(ids, prefs.dashboard);
   const hiddenSet = new Set<string>(hidden);
@@ -181,10 +184,21 @@ function DashboardTab() {
     }),
   );
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <p className="text-[11.5px] text-shell-muted">
-        Arrange the Control Center. Hidden widgets stop loading their data.
+        Arrange the Control Center and set each widget&apos;s width (S, M, L, Full on wide screens).
+        Rows always fill edge to edge. Hidden widgets stop loading their data.
       </p>
+      <Button
+        tone="shell"
+        variant="secondary"
+        size="sm"
+        className="self-start"
+        leadingIcon={<Wand2 size={14} aria-hidden="true" />}
+        onClick={autoArrange}
+      >
+        Auto-arrange widgets
+      </Button>
       <SortableList
         label="Control Center widgets"
         items={items}
@@ -194,10 +208,126 @@ function DashboardTab() {
         onToggleHidden={(key, hide) =>
           update((p) => ({
             ...p,
-            dashboard: { order: all, hidden: toggleIn(p.dashboard.hidden, key, hide) },
+            dashboard: {
+              ...p.dashboard,
+              order: all,
+              hidden: toggleIn(p.dashboard.hidden, key, hide),
+            },
           }))
         }
+        extra={(it) => (
+          <SizePicker
+            label={it.label}
+            value={widgetSize(prefs.dashboard.sizes, it.key)}
+            disabled={it.hidden}
+            onChange={(size) =>
+              update((p) => ({
+                ...p,
+                dashboard: { ...p.dashboard, sizes: { ...p.dashboard.sizes, [it.key]: size } },
+              }))
+            }
+          />
+        )}
       />
+    </div>
+  );
+}
+
+function PageTab() {
+  const layout = usePageLayout();
+  const [confirmReset, setConfirmReset] = useState(false);
+  if (!layout) return null;
+  const { sections, page } = layout;
+  const total = sections.reduce((n, s) => n + s.panels.length, 0);
+  const touched = page.order.length + page.hidden.length + page.collapsed.length > 0;
+  if (!total) {
+    return (
+      <p className="text-[12.5px] text-shell-muted">
+        This page has no customizable panels. Panels with a title can be hidden, collapsed and
+        reordered; the Control Center has its own Dashboard tab.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[11.5px] text-shell-muted">
+        Turn panels on or off, collapse them to a title bar, and drag to reorder within a section.
+        The same controls are in each panel&apos;s ⋯ menu. Saved for this page on your account.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          tone="shell"
+          variant="secondary"
+          size="sm"
+          leadingIcon={<Wand2 size={14} aria-hidden="true" />}
+          onClick={layout.autoArrange}
+        >
+          Auto-arrange
+        </Button>
+        <Button
+          tone="shell"
+          variant="ghost"
+          size="sm"
+          leadingIcon={<Eye size={14} aria-hidden="true" />}
+          disabled={!page.hidden.length && !page.collapsed.length}
+          onClick={layout.showAll}
+        >
+          Show all
+        </Button>
+        {confirmReset ? (
+          <span className="flex w-full flex-wrap items-center gap-2 text-[12px] text-shell-muted">
+            Reset this page&apos;s panel order, hidden and collapsed panels?
+            <Button
+              tone="shell"
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                layout.resetPage();
+                setConfirmReset(false);
+              }}
+            >
+              Reset page
+            </Button>
+            <Button tone="shell" variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>
+              Cancel
+            </Button>
+          </span>
+        ) : (
+          <Button
+            tone="shell"
+            variant="ghost"
+            size="sm"
+            leadingIcon={<RotateCcw size={14} aria-hidden="true" />}
+            disabled={!touched}
+            onClick={() => setConfirmReset(true)}
+          >
+            Reset this page
+          </Button>
+        )}
+      </div>
+      {sections.map((s) => (
+        <div key={s.id} className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-[13px] font-medium text-shell-text">{s.label}</h3>
+            {!s.orderable && s.panels.length > 1 ? (
+              <span className="text-[11px] text-shell-muted">Order fixed by this page</span>
+            ) : null}
+          </div>
+          <SortableList
+            label={`${s.label} panels`}
+            reorderable={s.orderable}
+            items={s.panels.map((p) => ({
+              key: p.key,
+              label: p.label,
+              hidden: p.hidden,
+              collapsed: p.collapsed,
+            }))}
+            onMove={(from, to) => layout.moveInSection(s.id, from, to)}
+            onToggleHidden={(key, hide) => layout.setHidden(key, hide)}
+            onToggleCollapsed={(key, c) => layout.setCollapsed(key, c)}
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -205,10 +335,16 @@ function DashboardTab() {
 /** Slide-out panel (from the right) where users arrange their own shell. */
 export function CustomizePanel() {
   const { customizeOpen, setCustomizeOpen, reset, saveState } = useUiPreferences();
-  const [tab, setTab] = useState("sidebar");
+  const pageLayout = usePageLayout();
+  const onDashboard = pageLayout?.pageKey === "control-center";
+  const [tab, setTab] = useState<string | null>(null);
+  // Opens on what the user is looking at: the Control Center, or this page's panels.
+  const hasPagePanels = Boolean(pageLayout?.sections.some((x) => x.panels.length));
+  const activeTab = tab ?? (onDashboard ? "dashboard" : hasPagePanels ? "page" : "sidebar");
   const [confirmReset, setConfirmReset] = useState(false);
   const close = () => {
     setConfirmReset(false);
+    setTab(null);
     setCustomizeOpen(false);
   };
   return (
@@ -224,10 +360,13 @@ export function CustomizePanel() {
           <SaveStatus />
           <Tabs
             label="Customize sections"
-            value={tab}
+            value={activeTab}
             onValueChange={setTab}
             surface="shell"
             items={[
+              ...(hasPagePanels && !onDashboard
+                ? [{ id: "page", label: "This page", content: <PageTab /> }]
+                : []),
               { id: "sidebar", label: "Sidebar", content: <SidebarTab /> },
               { id: "topnav", label: "Top bar", content: <TopBarTab /> },
               { id: "dashboard", label: "Dashboard", content: <DashboardTab /> },
@@ -238,8 +377,8 @@ export function CustomizePanel() {
           {confirmReset ? (
             <>
               <p className="w-full text-[12px] text-shell-muted">
-                Reset sidebar, top bar and dashboard to the default layout? Your custom order,
-                hidden items, pins and width are removed.
+                Reset everything to the default layout? Sidebar, top bar, dashboard and the panels
+                on every page lose their custom order, sizes, hidden items, pins and width.
               </p>
               <Button
                 tone="shell"

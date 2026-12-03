@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Operations" };
 
 export default function Page() {
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[{ label: "KVL AI CALL", href: "/control-center" }, { label: "Operations" }]}
         title="Security & operations"

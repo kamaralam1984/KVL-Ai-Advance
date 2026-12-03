@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "My voice" };
 export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[
           { label: "Voice Studio", href: "/voice-studio?tab=my-voice" },

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Suite run" };
 export default async function Page({ params }: { params: Promise<{ runId: string }> }) {
   const { runId } = await params;
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[{ label: "Testing Lab", href: "/testing-lab" }, { label: "Suite run" }]}
         title="Suite run"

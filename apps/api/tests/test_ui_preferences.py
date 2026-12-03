@@ -19,7 +19,14 @@ LAYOUT = {
         "width": 300,
     },
     "topnav": {"order": ["crm", "campaigns"], "hidden": ["reports"]},
-    "dashboard": {"order": ["health", "kpis"], "hidden": ["quick-actions"]},
+    "dashboard": {
+        "order": ["health", "kpis"],
+        "hidden": ["quick-actions"],
+        "sizes": {"machine": "half", "health": "half"},
+    },
+    "pages": {
+        "crm-leads": {"order": ["filters", "leads"], "hidden": ["tips"], "collapsed": ["filters"]},
+    },
 }
 
 
@@ -60,6 +67,12 @@ def test_defaults_then_round_trip_and_reset(auth_client: TestClient) -> None:
         {"sidebar": {"order": [], "hidden": [], "pinned": [], "width": 4000}},  # too wide
         {"topnav": {"order": [f"m{i}" for i in range(41)], "hidden": []}},  # too many
         {"dashboard": {"order": [], "hidden": [], "extra": 1}},  # unknown field
+        {"dashboard": {"order": [], "hidden": [], "sizes": {"kpis": "huge"}}},  # bad size
+        {"dashboard": {"order": [], "hidden": [], "sizes": {"Bad Key": "full"}}},  # bad key
+        {"pages": {"Not A Page": {"order": [], "hidden": [], "collapsed": []}}},  # bad page key
+        {"pages": {"crm": {"order": ["a", "a"], "hidden": [], "collapsed": []}}},  # duplicates
+        {"pages": {"crm": {"order": [], "hidden": [], "collapsed": [], "x": 1}}},  # unknown
+        {"pages": {f"p{i}": {"order": [], "hidden": [], "collapsed": []} for i in range(61)}},
         {"version": 2},
         {"theme": "anything"},  # unknown top-level key
     ],
@@ -70,6 +83,33 @@ def test_rejects_invalid_layouts(auth_client: TestClient, bad: dict[str, object]
     r = c.put(URL, json=bad, headers=csrf(c))
     assert r.status_code == 422, r.text
     assert c.get(URL).json()["updated_at"] is None  # nothing stored
+
+
+@pytest.mark.db
+def test_older_layout_without_new_sections_still_loads(auth_client: TestClient) -> None:
+    """Layouts saved before page panels and widget sizes existed keep working."""
+    c = auth_client
+    signed_in(c, "prefs-legacy@example.com")
+    legacy = {k: v for k, v in LAYOUT.items() if k != "pages"}
+    legacy["dashboard"] = {"order": ["kpis"], "hidden": []}
+    r = c.put(URL, json=legacy, headers=csrf(c))
+    assert r.status_code == 200, r.text
+    got = r.json()["preferences"]
+    assert got["pages"] == {}
+    assert got["dashboard"] == {"order": ["kpis"], "hidden": [], "sizes": {}}
+
+
+@pytest.mark.db
+def test_rejects_an_oversized_layout_without_storing_it(auth_client: TestClient) -> None:
+    c = auth_client
+    signed_in(c, "prefs-big@example.com")
+    keys = [f"panel-{i:02d}-{'x' * 30}" for i in range(40)]
+    page = {"order": keys, "hidden": keys, "collapsed": keys}
+    big = {**LAYOUT, "pages": {f"page-{i}": page for i in range(10)}}
+    r = c.put(URL, json=big, headers=csrf(c))
+    assert r.status_code == 422, r.text
+    assert "too large" in r.text
+    assert c.get(URL).json()["updated_at"] is None
 
 
 @pytest.mark.db

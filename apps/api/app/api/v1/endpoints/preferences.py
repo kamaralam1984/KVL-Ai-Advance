@@ -1,7 +1,8 @@
 """/api/v1/me/ui-preferences — per-user shell layout (customizable panels).
 
 Stores only presentation choices: the order and visibility of sidebar modules, top-bar
-links and Control Center widgets, plus the sidebar width. It never affects access:
+links, Control Center widgets (with their widths) and the panels on every page (order,
+hidden, collapsed), plus the sidebar width. It never affects access:
 the web app still hides modules the user may not open, and every API enforces its own
 permissions. Keys are validated against a strict pattern; unknown keys are ignored by
 the web app, so a stale list can never break the shell.
@@ -10,10 +11,10 @@ the web app, so a stale list can never break the shell.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Response, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 
@@ -63,11 +64,47 @@ class SidebarPrefs(_Ordered):
         return v
 
 
+PanelSize = Literal["third", "half", "wide", "full"]
+MAX_PAGES = 60
+# Raw JSON budget, kept well under the table's 16 KiB `preferences_shape` check so an
+# oversized layout is a clear 422 here, never a database error.
+MAX_LAYOUT_CHARS = 12_000
+
+
+class DashboardPrefs(_Ordered):
+    """Control Center widgets: order, hidden, and a per-widget width (12-column grid)."""
+
+    sizes: dict[Key, PanelSize] = Field(default_factory=dict, max_length=40)
+
+
+class PagePrefs(_Strict):
+    """Panels on one page: order (within each section), hidden and collapsed panels."""
+
+    order: KeyList
+    hidden: KeyList
+    collapsed: KeyList
+
+    @field_validator("order", "hidden", "collapsed")
+    @classmethod
+    def _unique(cls, v: list[str]) -> list[str]:
+        if len(set(v)) != len(v):
+            raise ValueError("Keys must be unique.")
+        return v
+
+
 class UiPreferences(_Strict):
     version: Annotated[int, Field(ge=1, le=1)] = 1
     sidebar: SidebarPrefs = Field(default_factory=SidebarPrefs)
     topnav: _Ordered = Field(default_factory=_Ordered)
-    dashboard: _Ordered = Field(default_factory=_Ordered)
+    dashboard: DashboardPrefs = Field(default_factory=DashboardPrefs)
+    # Keyed by page (e.g. "crm-leads"); only pages the user changed are stored.
+    pages: dict[Key, PagePrefs] = Field(default_factory=dict, max_length=MAX_PAGES)
+
+    @model_validator(mode="after")
+    def _bounded(self) -> UiPreferences:
+        if len(self.model_dump_json()) > MAX_LAYOUT_CHARS:
+            raise ValueError("Layout is too large. Reset a few pages and try again.")
+        return self
 
 
 class UiPreferencesOut(BaseModel):

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Knowledge document" };
 export default async function Page({ params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = await params;
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[{ label: "AI Brain", href: "/knowledge" }, { label: "Document" }]}
         title="Document"

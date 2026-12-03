@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Call" };
 export default async function Page({ params }: { params: Promise<{ callId: string }> }) {
   const { callId } = await params;
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[
           { label: "Telecom", href: "/telephony" },

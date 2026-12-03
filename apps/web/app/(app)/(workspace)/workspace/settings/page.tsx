@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Workspace settings" };
 
 export default function WorkspaceSettingsPage() {
   return (
-    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader
         breadcrumbs={[
           { label: "KVL AI CALL", href: "/control-center" },

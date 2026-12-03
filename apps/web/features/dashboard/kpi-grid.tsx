@@ -14,6 +14,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { type ReactNode, useCallback, useState } from "react";
 
 import { ErrorState, Skeleton, Tooltip } from "@/components/ui";
 import type { Metric, Overview } from "@/lib/api/contracts";
@@ -77,7 +78,8 @@ function KpiCard({ m, period }: { m: Metric; period: string }) {
   return (
     <li
       className={cn(
-        "kvl-plate flex min-w-0 items-start gap-3 rounded-[var(--radius-lg)] border bg-panel-surface p-3 text-panel-text",
+        // Grows to share its row: every row of cards spans the full width, no empty slots.
+        "kvl-plate flex min-w-0 flex-[1_1_calc((100%-(var(--kpi-cols,1)-1)*0.75rem)/var(--kpi-cols,1))] items-start gap-3 rounded-[var(--radius-lg)] border bg-panel-surface p-3 text-panel-text",
         muted && "opacity-90",
       )}
     >
@@ -113,6 +115,52 @@ function KpiCard({ m, period }: { m: Metric; period: string }) {
         </p>
       </div>
     </li>
+  );
+}
+
+const CARD_MIN_PX = 208; // 13rem
+const GAP_PX = 12;
+
+/**
+ * Balanced rows: as many columns as fit, then spread evenly (6 cards → 3 + 3, not 4 + 2;
+ * 5 → 3 + 2), and every row still spans the full width. Measured with ResizeObserver so it
+ * follows the real container width (sidebar width and zoom included).
+ */
+function BalancedList({
+  label,
+  count,
+  children,
+}: {
+  label: string;
+  count: number;
+  children: ReactNode;
+}) {
+  const [cols, setCols] = useState(1);
+  const ref = useCallback(
+    (el: HTMLUListElement | null) => {
+      if (!el) return;
+      const fit = () => {
+        const max = Math.max(1, Math.floor((el.clientWidth + GAP_PX) / (CARD_MIN_PX + GAP_PX)));
+        const rows = Math.ceil(count / max);
+        setCols(Math.max(1, Math.ceil(count / rows)));
+      };
+      fit();
+      if (typeof ResizeObserver === "undefined") return;
+      const ro = new ResizeObserver(fit);
+      ro.observe(el);
+      return () => ro.disconnect();
+    },
+    [count],
+  );
+  return (
+    <ul
+      ref={ref}
+      aria-label={label}
+      className="flex flex-wrap gap-3"
+      style={{ ["--kpi-cols" as string]: cols }}
+    >
+      {children}
+    </ul>
   );
 }
 
@@ -157,31 +205,25 @@ export function KpiGrid({
         <UpdatedAt at={updatedAt} stale={stale} surface="shell" />
       </div>
       {!overview ? (
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true">
+        <ul className="flex flex-wrap gap-3" aria-busy="true">
           {Array.from({ length: 4 }, (_, i) => (
-            <li key={i}>
+            <li key={i} className="flex-[1_1_13rem]">
               <Skeleton className="h-[74px] rounded-[var(--radius-lg)]" />
             </li>
           ))}
         </ul>
       ) : (
         <>
-          <ul
-            aria-label="Workspace metrics"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6"
-          >
+          <BalancedList label="Workspace metrics" count={live.length}>
             {live.map((m) => (
               <KpiCard key={m.key} m={m} period={period} />
             ))}
-          </ul>
-          <ul
-            aria-label="Calling metrics"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
-          >
+          </BalancedList>
+          <BalancedList label="Calling metrics" count={calling.length}>
             {calling.map((m) => (
               <KpiCard key={m.key} m={m} period={period} />
             ))}
-          </ul>
+          </BalancedList>
         </>
       )}
     </section>

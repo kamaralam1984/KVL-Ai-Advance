@@ -80,6 +80,8 @@ describe("Customize layout panel", () => {
     await waitFor(() => expect(prefsClient.get).toHaveBeenCalled());
 
     await user.click(screen.getByRole("button", { name: "Customize layout" }));
+    // The panel opens on what the user is looking at (here the Control Center).
+    await user.click(await screen.findByRole("tab", { name: "Sidebar" }));
     const list = await screen.findByRole("list", { name: "Sidebar modules" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(SIDEBAR_SLUGS.length);
 
@@ -127,6 +129,8 @@ describe("Customize layout panel", () => {
     await waitFor(() => expect(prefsClient.get).toHaveBeenCalled());
 
     await user.click(screen.getByRole("button", { name: "Customize layout" }));
+    // The panel opens on what the user is looking at (here the Control Center).
+    await user.click(await screen.findByRole("tab", { name: "Sidebar" }));
     const list = await screen.findByRole("list", { name: "Sidebar modules" });
     await user.click(within(list).getByRole("button", { name: "Hide Billing & Plans" }));
     expect(within(modulesNav()).queryByRole("link", { name: /Billing/ })).toBeNull();

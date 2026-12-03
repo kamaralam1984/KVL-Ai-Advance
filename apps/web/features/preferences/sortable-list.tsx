@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, GripVertical, Pin } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Eye, EyeOff, GripVertical, Pin } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -19,6 +19,8 @@ export interface SortableItem {
   hint?: string;
   hidden: boolean;
   pinned?: boolean;
+  /** Page panels: shown as a title bar only. */
+  collapsed?: boolean;
   /** Items that cannot be hidden (e.g. the page you are on) say why. */
   lockedReason?: string;
 }
@@ -34,12 +36,20 @@ export function SortableList({
   onMove,
   onToggleHidden,
   onTogglePinned,
+  onToggleCollapsed,
+  extra,
+  reorderable = true,
 }: {
   label: string;
   items: SortableItem[];
   onMove: (from: number, to: number) => void;
   onToggleHidden: (key: string, hidden: boolean) => void;
   onTogglePinned?: (key: string, pinned: boolean) => void;
+  onToggleCollapsed?: (key: string, collapsed: boolean) => void;
+  /** Extra per-item controls (e.g. a width picker), placed before the show/hide toggle. */
+  extra?: (item: SortableItem) => ReactNode;
+  /** False when the section's order is fixed by the page: no drag handles are shown. */
+  reorderable?: boolean;
 }) {
   const hintId = useId();
   const rows = useRef<Map<string, HTMLLIElement>>(new Map());
@@ -119,27 +129,31 @@ export function SortableList({
               it.hidden && "opacity-60",
             )}
           >
-            <button
-              type="button"
-              ref={(el) => {
-                if (el) grips.current.set(it.key, el);
-                else grips.current.delete(it.key);
-              }}
-              aria-label={`Move ${it.label}, position ${index + 1} of ${items.length}`}
-              aria-describedby={hintId}
-              onKeyDown={(e) => onGripKey(e, it.key, index)}
-              onPointerDown={(e) => onPointerDown(e, it.key)}
-              onPointerMove={(e) => onPointerMove(e, it.key)}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              className={cn(
-                "inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-[var(--radius-sm)] text-shell-muted",
-                "hover:bg-shell-elevated hover:text-shell-text",
-                dragging === it.key ? "cursor-grabbing" : "cursor-grab",
-              )}
-            >
-              <GripVertical size={18} aria-hidden="true" />
-            </button>
+            {reorderable ? (
+              <button
+                type="button"
+                ref={(el) => {
+                  if (el) grips.current.set(it.key, el);
+                  else grips.current.delete(it.key);
+                }}
+                aria-label={`Move ${it.label}, position ${index + 1} of ${items.length}`}
+                aria-describedby={hintId}
+                onKeyDown={(e) => onGripKey(e, it.key, index)}
+                onPointerDown={(e) => onPointerDown(e, it.key)}
+                onPointerMove={(e) => onPointerMove(e, it.key)}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                className={cn(
+                  "inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-[var(--radius-sm)] text-shell-muted",
+                  "hover:bg-shell-elevated hover:text-shell-text",
+                  dragging === it.key ? "cursor-grabbing" : "cursor-grab",
+                )}
+              >
+                <GripVertical size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              <span aria-hidden="true" className="w-2 shrink-0" />
+            )}
             {it.icon ? (
               <span aria-hidden="true" className="shrink-0 text-shell-muted">
                 {it.icon}
@@ -172,6 +186,28 @@ export function SortableList({
                   strokeWidth={it.pinned ? 2 : 1.6}
                 />
                 {it.pinned ? <span className="sr-only">(pinned)</span> : null}
+              </button>
+            ) : null}
+            {extra ? extra(it) : null}
+            {onToggleCollapsed ? (
+              <button
+                type="button"
+                aria-pressed={Boolean(it.collapsed)}
+                aria-label={it.collapsed ? `Expand ${it.label}` : `Collapse ${it.label}`}
+                title={it.collapsed ? "Expand" : "Collapse to title bar"}
+                disabled={it.hidden}
+                onClick={() => onToggleCollapsed(it.key, !it.collapsed)}
+                className={cn(
+                  "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)]",
+                  "hover:bg-shell-elevated disabled:cursor-not-allowed disabled:opacity-40",
+                  it.collapsed ? "text-accent-gold" : "text-shell-muted hover:text-shell-text",
+                )}
+              >
+                {it.collapsed ? (
+                  <ChevronsUpDown size={17} aria-hidden="true" />
+                ) : (
+                  <ChevronsDownUp size={17} aria-hidden="true" />
+                )}
               </button>
             ) : null}
             <button

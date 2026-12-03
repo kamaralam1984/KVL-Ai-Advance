@@ -2,6 +2,12 @@ export { Badge, type BadgeTone } from "./badge";
 export { Breadcrumb, type Crumb } from "./breadcrumb";
 export { Button, type ButtonProps } from "./button";
 export { Card, Panel } from "./card";
+export {
+  type PanelLayoutApi,
+  PanelLayoutProviderContext,
+  PanelLayoutScope,
+  type PanelState,
+} from "./panel-layout";
 export { Dialog, Drawer } from "./dialog";
 export { Checkbox, Input, Select } from "./field";
 export { IconButton } from "./icon-button";

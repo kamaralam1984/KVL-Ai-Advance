@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Breadcrumb, Button, StatusIndicator } from "@/components/ui";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -24,11 +25,14 @@ export function DashboardHeader({
   timezone,
   refreshing,
   updatedAt,
+  layoutControls,
 }: {
   health: SystemHealth | null;
   timezone: string | null;
   refreshing: boolean;
   updatedAt: Date | null;
+  /** Edit layout / auto-arrange buttons. */
+  layoutControls?: ReactNode;
 }) {
   const { tenant } = useAuth();
   const { range, setRange, refreshAll } = useDashboard();
@@ -61,6 +65,7 @@ export function DashboardHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {layoutControls}
         <div
           role="radiogroup"
           aria-label="Reporting period"

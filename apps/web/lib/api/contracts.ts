@@ -3591,11 +3591,19 @@ export type DataRequest = z.infer<typeof dataRequestSchema>;
 // ---- Customizable shell: per-user UI preferences (/me/ui-preferences) ----
 const prefKeys = z.array(z.string()).max(40);
 const orderedPrefsSchema = z.object({ order: prefKeys, hidden: prefKeys });
+export const panelSizeSchema = z.enum(["third", "half", "wide", "full"]);
+export type PanelSize = z.infer<typeof panelSizeSchema>;
+const pagePrefsSchema = z.object({ order: prefKeys, hidden: prefKeys, collapsed: prefKeys });
+export type PagePrefs = z.infer<typeof pagePrefsSchema>;
 export const uiPreferencesSchema = z.object({
   version: z.literal(1),
   sidebar: orderedPrefsSchema.extend({ pinned: prefKeys, width: z.number().int().nullable() }),
   topnav: orderedPrefsSchema,
-  dashboard: orderedPrefsSchema,
+  // Defaults keep layouts saved before widget sizes and page panels existed valid.
+  dashboard: orderedPrefsSchema.extend({
+    sizes: z.record(z.string(), panelSizeSchema).default({}),
+  }),
+  pages: z.record(z.string(), pagePrefsSchema).default({}),
 });
 export type UiPreferences = z.infer<typeof uiPreferencesSchema>;
 export const uiPreferencesResponseSchema = z.object({

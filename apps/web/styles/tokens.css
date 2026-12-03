@@ -83,6 +83,7 @@
   /* Z-index layers */
   --z-base: 0;
   --z-sticky: 20;
+  --z-dropdown: 25;
   --z-header: 30;
   --z-drawer: 40;
   --z-modal: 50;
