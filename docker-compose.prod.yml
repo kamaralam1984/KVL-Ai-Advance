@@ -1,0 +1,173 @@
+# KVL AI CALL — production stack on one public hostname (e.g. deployed by the KVL hosting panel).
+#
+#   Public service: edge, container port 8080. Health check path: /login
+#   Every value marked ${NAME:?...} must be set (in the panel: the app's Environment tab).
+#   Nothing is published to the host here; the panel publishes only `edge`, on 127.0.0.1.
+#   No host bind mounts: data lives in named volumes owned by this stack.
+#
+# Run by hand instead of the panel:  docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+# Development stays in docker-compose.yml (Mailpit, dev passwords, auto-login). Never mix the two.
+name: kvl-ai-call-prod
+
+x-api-env: &api-env
+  APP_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-kvl}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (long random)}@postgres:5432/${POSTGRES_DB:-kvl_ai_call}
+  # ---- public address (https only in production; the API refuses to start otherwise) ----
+  WEB_BASE_URL: https://${PUBLIC_HOSTNAME:?Set PUBLIC_HOSTNAME, e.g. call.kvlbusinesssolutions.com}
+  CORS_ORIGINS: https://${PUBLIC_HOSTNAME}
+  PUBLIC_API_BASE_URL: https://${PUBLIC_HOSTNAME}
+  SESSION_COOKIE_SECURE: "true"
+  # The web container's same-origin proxy and the edge are the only hops allowed to set X-Forwarded-For.
+  TRUSTED_PROXIES: web,edge
+  # ---- email: a real provider over TLS (Gmail, Brevo, SES...) ----
+  EMAIL_BACKEND: smtp
+  SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  EMAIL_FROM: ${EMAIL_FROM:?Set EMAIL_FROM, e.g. KVL AI CALL <no-reply@kvlbusinesssolutions.com>}
+  # ---- encryption keys (Fernet; generate once, keep safe, never change without rotation) ----
+  TELEPHONY_ENCRYPTION_KEYS: ${TELEPHONY_ENCRYPTION_KEYS:?Set TELEPHONY_ENCRYPTION_KEYS}
+  MFA_ENCRYPTION_KEYS: ${MFA_ENCRYPTION_KEYS:?Set MFA_ENCRYPTION_KEYS}
+  # ---- providers (optional: features without a key report "not configured") ----
+  DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+  VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  BILLING_TAX_PERCENT: ${BILLING_TAX_PERCENT:-0}
+  BILLING_INVOICE_DUE_DAYS: ${BILLING_INVOICE_DUE_DAYS:-7}
+  BILLING_GRACE_DAYS: ${BILLING_GRACE_DAYS:-7}
+  BILLING_CREDIT_APPROVAL_MINOR: ${BILLING_CREDIT_APPROVAL_MINOR:-500000}
+  KB_STORAGE_DIR: /data/kb
+  KVL_TTS_URL: http://kvl-tts:8100
+  KVL_TTS_TOKEN: ${KVL_TTS_TOKEN:?Set KVL_TTS_TOKEN (long random)}
+  DIALER_ENABLED: ${DIALER_ENABLED:-true}
+  DIALER_PLATFORM_STOP: ${DIALER_PLATFORM_STOP:-false}
+  DIALER_PLATFORM_MAX_CONCURRENCY: ${DIALER_PLATFORM_MAX_CONCURRENCY:-5}
+  DEV_AUTO_LOGIN: "false"
+
+services:
+  postgres:
+    build: ./infra/docker/postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kvl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (long random)}
+      POSTGRES_DB: ${POSTGRES_DB:-kvl_ai_call}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ./apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment: *api-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./apps/api
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-production}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    environment: *api-env
+    volumes:
+      - kb:/data/kb
+      - voice:/data/voice
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+    mem_limit: 768m
+    restart: unless-stopped
+
+  kb-worker:
+    build:
+      context: ./apps/api
+    command: ["python", "-m", "app.cli", "kb-worker"]
+    environment: *api-env
+    volumes:
+      - kb:/data/kb
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    restart: unless-stopped
+
+  kvl-tts:
+    build:
+      context: ./services/tts
+    environment:
+      KVL_TTS_TOKEN: ${KVL_TTS_TOKEN:?Set KVL_TTS_TOKEN (long random)}
+      KVL_TTS_MAX_CONCURRENCY: ${KVL_TTS_MAX_CONCURRENCY:-1}
+      KVL_TTS_PRELOAD: ${KVL_TTS_PRELOAD:-piperenlessac}
+    volumes:
+      - tts_voices:/data/voices
+    mem_limit: 768m
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      KVL_HTTPS: "true"
+      KVL_DEV_AUTO_LOGIN: "false"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login',{redirect:'manual'}).then(r=>process.exit(r.status<400?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+    mem_limit: 512m
+    restart: unless-stopped
+
+  edge:
+    build: ./infra/docker/edge
+    depends_on:
+      web:
+        condition: service_healthy
+    mem_limit: 64m
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  kb:
+  voice:
+  tts_voices:
