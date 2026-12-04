@@ -70,8 +70,13 @@ services:
   migrate:
     build:
       context: ./apps/api
-    command: ["alembic", "upgrade", "head"]
-    environment: *api-env
+    # Migrations, then the optional first-owner bootstrap (no-op unless BOOTSTRAP_OWNER_* are set).
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli bootstrap-owner"]
+    environment:
+      <<: *api-env
+      BOOTSTRAP_OWNER_EMAIL: ${BOOTSTRAP_OWNER_EMAIL:-}
+      BOOTSTRAP_OWNER_NAME: ${BOOTSTRAP_OWNER_NAME:-}
+      BOOTSTRAP_OWNER_PASSWORD: ${BOOTSTRAP_OWNER_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -30,6 +30,8 @@ Required. The stack refuses to start without them:
 Optional: `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY`, `ELEVENLABS_API_KEY`, `VOYAGE_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
 A feature with no key shows "not configured".
 
+First super admin (optional): set `BOOTSTRAP_OWNER_EMAIL`, `BOOTSTRAP_OWNER_PASSWORD` and `BOOTSTRAP_OWNER_NAME`. After migrations, each deploy makes sure this account exists, is verified and active, and holds `platform_owner`. If the stored password differs, the deploy resets it and signs that account out everywhere. If the password already matches, nothing changes. Once you can sign in, remove `BOOTSTRAP_OWNER_PASSWORD` from the Environment tab.
+
 Keep a private copy of the encryption keys and the database password. If you lose them, saved provider credentials and MFA secrets cannot be read.
 
 ## 3. Deploy

@@ -3,6 +3,9 @@
 python -m app.cli assign-role --email owner@example.com --role platform_owner
 python -m app.cli remove-role --email someone@example.com --role admin
 python -m app.cli list-roles --email someone@example.com
+python -m app.cli create-user --email owner@example.com --name "Owner Name" --role platform_owner
+    # password: $KVL_NEW_USER_PASSWORD if set, otherwise prompted (hidden). Never a CLI arg.
+python -m app.cli bootstrap-owner                    # deploy step; reads BOOTSTRAP_OWNER_* env
 python -m app.cli telephony-process-pending          # recover stuck/failed webhook events
 python -m app.cli telephony-purge-events --days 30   # webhook payload retention
 python -m app.cli telephony-reencrypt-secrets        # after adding a new encryption key
@@ -13,7 +16,9 @@ python -m app.cli kb-worker                          # worker: KB ingestion + Te
 from __future__ import annotations
 
 import argparse
+import getpass
 import logging
+import os
 import sys
 
 from sqlalchemy import select
@@ -22,7 +27,9 @@ from app.core.errors import AppError
 from app.db.models import User
 from app.db.session import _session_factory
 from app.services import authorization
-from app.services.auth_service import normalize_email
+from app.services.auth_service import normalize_email, utcnow
+
+PASSWORD_ENV = "KVL_NEW_USER_PASSWORD"  # noqa: S105 - env var name, not a secret
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--email", required=True)
         cmd.add_argument("--role", required=True)
     sub.add_parser("list-roles").add_argument("--email", required=True)
+    create = sub.add_parser("create-user")
+    create.add_argument("--email", required=True)
+    create.add_argument("--name", required=True)
+    create.add_argument("--role", default=None)
+    sub.add_parser("bootstrap-owner")
     sub.add_parser("telephony-process-pending")
     sub.add_parser("telephony-purge-events").add_argument("--days", type=int, default=30)
     sub.add_parser("telephony-reencrypt-secrets")
@@ -48,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
         logging.basicConfig(level=logging.INFO)
         worker_loop(_session_factory())  # KB ingestion + Testing Lab suite cases
         return 0
+
+    if args.command == "create-user":
+        return _create_user(args)
+    if args.command == "bootstrap-owner":
+        return _bootstrap_owner()
 
     with _session_factory()() as db:
         user = db.scalar(select(User).where(User.email == normalize_email(args.email)))
@@ -79,6 +96,117 @@ def main(argv: list[str] | None = None) -> int:
         except AppError as exc:
             print(exc.message, file=sys.stderr)
             return 1
+    return 0
+
+
+def _read_password() -> str:
+    password = os.environ.get(PASSWORD_ENV)
+    if password:
+        return password
+    password = getpass.getpass("Password: ")
+    if password != getpass.getpass("Repeat password: "):
+        raise ValueError("Passwords do not match.")
+    return password
+
+
+def _create_user(args: argparse.Namespace) -> int:
+    try:
+        password = _read_password()
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    return _upsert_user(args.email, args.name, password, args.role)
+
+
+def _bootstrap_owner() -> int:
+    """Ensure the platform owner from BOOTSTRAP_OWNER_* env exists (no-op when unset).
+
+    Runs after migrations on every deploy, so it is idempotent: an account whose
+    password already matches is left untouched (sessions stay valid).
+    """
+    email = os.environ.get("BOOTSTRAP_OWNER_EMAIL", "").strip()
+    password = os.environ.get("BOOTSTRAP_OWNER_PASSWORD", "")
+    if not email and not password:
+        print("Owner bootstrap: not configured, skipped.")
+        return 0
+    if not email or not password:
+        print("Set both BOOTSTRAP_OWNER_EMAIL and BOOTSTRAP_OWNER_PASSWORD.", file=sys.stderr)
+        return 1
+    name = os.environ.get("BOOTSTRAP_OWNER_NAME", "").strip() or "Platform Owner"
+    return _upsert_user(email, name, password, PROTECTED_OWNER_ROLE)
+
+
+PROTECTED_OWNER_ROLE = "platform_owner"
+
+
+def _upsert_user(raw_email: str, raw_name: str, password: str, role: str | None) -> int:
+    """Create (or repair) a verified, active account and optionally grant a role.
+
+    The password is validated with the sign-up policy and stored as an Argon2id
+    hash. If an existing account's password differs it is reset and that
+    account's sessions are revoked; if it already matches nothing is changed.
+    """
+    from app.core.config import get_settings
+    from app.core.security import hash_password, password_problems, verify_password
+    from app.services.auth_service import revoke_user_sessions
+
+    email = normalize_email(raw_email)
+    full_name = " ".join(raw_name.split())
+    if not email or "@" not in email or not full_name:
+        print("A valid --email and --name are required.", file=sys.stderr)
+        return 1
+    problems = password_problems(
+        password,
+        min_length=get_settings().password_min_length,
+        email=email,
+        full_name=full_name,
+    )
+    if problems:
+        print("Password rejected: " + " ".join(problems), file=sys.stderr)
+        return 1
+
+    with _session_factory()() as db:
+        now = utcnow()
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = User(
+                email=email,
+                full_name=full_name,
+                password_hash=hash_password(password),
+                password_changed_at=now,
+                email_verified_at=now,
+            )
+            db.add(user)
+            db.flush()
+            print("User created.")
+        else:
+            if user.status != "active":
+                user.status = "active"
+            if user.email_verified_at is None:
+                user.email_verified_at = now
+            if verify_password(user.password_hash, password):
+                print("User exists; password unchanged.")
+            else:
+                user.password_hash = hash_password(password)
+                user.password_changed_at = now
+                revoke_user_sessions(db, user.id, reason="password_reset")
+                print("User exists; password reset and sessions revoked.")
+        try:
+            if role and role not in authorization.user_role_names(db, user.id):
+                authorization.assign_role(
+                    db,
+                    target_user_id=user.id,
+                    role_name=role,
+                    actor_id=None,
+                    actor_perms=None,
+                    client=None,
+                )
+            db.commit()
+        except AppError as exc:
+            db.rollback()
+            print(exc.message, file=sys.stderr)
+            return 1
+        print("Roles: " + (", ".join(authorization.user_role_names(db, user.id)) or "(none)"))
     return 0
 
 
